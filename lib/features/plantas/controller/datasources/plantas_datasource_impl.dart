@@ -18,7 +18,7 @@ class PlantasDatasourceImpl implements PlantasDatasource
 
     try {
       String contexto = Environment.obtenerUrlPorNombre('Movil');
-      String url = '$contexto/plantas/obtenerPlantas';
+      String url = '$contexto/plantas';
       
       final response = await httpService.dio.get(url);
       

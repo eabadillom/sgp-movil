@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:sgp_movil/conf/util/format_util.dart';
 import 'package:sgp_movil/features/dashboard/presentation/providers/usuario_detalle_provider.dart';
+import 'package:sgp_movil/features/empleados/empleados.dart';
 import 'package:sgp_movil/features/incapacidades/domain/domain.dart';
 import 'package:sgp_movil/features/incapacidades/presentacion/providers/providers.dart';
 import 'package:sgp_movil/features/shared/widgets/widgets.dart';
@@ -82,7 +83,7 @@ class _IncapacidadDetalleFormState extends ConsumerState<IncapacidadDetalleForm>
   final TextEditingController diasAutorizadosController = TextEditingController();
   final TextEditingController descripcionController = TextEditingController();
 
-  EmpleadoIncapacidad? empleado;
+  Empleado? empleado;
   DateTime? fechaInicio;
   TipoIncapacidad? tpIncapacidad;
   ControlIncapacidad? ctrIncapacidad;
@@ -96,7 +97,7 @@ class _IncapacidadDetalleFormState extends ConsumerState<IncapacidadDetalleForm>
 
     Future.microtask(() 
     {
-      ref.read(empleadoDetalleProvider.notifier).obtenerEmpleados();
+      ref.read(empleadosProvider.notifier).obtenerEmpleados();
       ref.read(tipoIncapacidadDetalleProvider.notifier).obtenerTipoIncapacidades();
       ref.read(controlIncapacidadProvider.notifier).obtenerControlIncapacidad();
       ref.read(riesgoTrabajoProvider.notifier).obtenerRiesgoTrabajo();
@@ -104,6 +105,8 @@ class _IncapacidadDetalleFormState extends ConsumerState<IncapacidadDetalleForm>
 
       ref.listenManual<IncapacidadDetalleGuardarState>(incapacidadDetalleGuardarProvider, (prev, next) 
       {
+        if (!mounted) return;
+
         if (next.mostrarMensaje && next.errorMessage != null) {
           /*ScaffoldMessenger.of(context).showSnackBar(CustomSnackBar.error(next.errorMessage!));*/
           CustomSnackBarCentrado.mostrar(context, mensaje: next.errorMessage!, tipo: SnackbarTipo.error);
@@ -138,7 +141,7 @@ class _IncapacidadDetalleFormState extends ConsumerState<IncapacidadDetalleForm>
     }
 
     final incapacidad = IncapacidadGuardarDetalle(
-      idEmpleadoInc: empleado!.idEmpleadoInc,
+      idEmpleadoInc: empleado!.id,
       idEmpleadoRev: usuarioDetalleState.numeroUsuario,
       tipoIncapacidad: tpIncapacidad!.idTpIncapacidad,
       controlIncapacidad: ctrIncapacidad!.idControlIncapacidad,
@@ -153,9 +156,9 @@ class _IncapacidadDetalleFormState extends ConsumerState<IncapacidadDetalleForm>
     await ref.read(incapacidadDetalleGuardarProvider.notifier).guardarIncapacidad(incapacidad.toJson());
   }
 
-  Future<EmpleadoIncapacidad?> _seleccionarEmpleado(List<EmpleadoIncapacidad> empleados) async 
+  Future<Empleado?> _seleccionarEmpleado(List<Empleado> empleados) async 
   {
-    return showModalBottomSheet<EmpleadoIncapacidad>(
+    return showModalBottomSheet<Empleado>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -163,7 +166,7 @@ class _IncapacidadDetalleFormState extends ConsumerState<IncapacidadDetalleForm>
     );
   }
 
-  String _nombreEmpleado(EmpleadoIncapacidad item) => [item.nombreEmpleado, item.primerApEmpleado, item.segundoApEmpleado].where((parte) => parte.trim().isNotEmpty).join(' ');
+  String _nombreEmpleado(Empleado item) => [item.nombre, item.primerApellido, item.segundoApellido].where((parte) => parte.trim().isNotEmpty).join(' ');
 
   Future<void> _mostrarDialogoConfirmacion() async {
     final confirmar = await showDialog<bool>(
@@ -194,8 +197,8 @@ class _IncapacidadDetalleFormState extends ConsumerState<IncapacidadDetalleForm>
           ),
     );
 
-    if (confirmar == true) {
-      _guardarFormulario();
+    if (confirmar == true && mounted) {
+      await _guardarFormulario();
     }
   }
 
@@ -204,14 +207,14 @@ class _IncapacidadDetalleFormState extends ConsumerState<IncapacidadDetalleForm>
   {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final empleadoState = ref.watch(empleadoDetalleProvider);
+    final empleadoState = ref.watch(empleadosProvider);
     final tipoIncapacidadState = ref.watch(tipoIncapacidadDetalleProvider);
     final controlIncapacidadState = ref.watch(controlIncapacidadProvider);
     final riesgoTrabajoState = ref.watch(riesgoTrabajoProvider);
     final tipoRiesgoState = ref.watch(tipoRiesgoProvider);
     final guardarState = ref.watch(incapacidadDetalleGuardarProvider);
 
-    final enableEmpleado = empleado?.idEmpleadoInc != null;
+    final enableEmpleado = empleado?.id != null;
     final enableTpIncapacidad = tpIncapacidad?.clave.contains('ENFG') == true;
 
     return Form(
@@ -248,8 +251,8 @@ class _IncapacidadDetalleFormState extends ConsumerState<IncapacidadDetalleForm>
               ),
             ),
             const SizedBox(height: 20),
-            FormField<EmpleadoIncapacidad>(
-              key: ValueKey(empleado?.idEmpleadoInc),
+            FormField<Empleado>(
+              key: ValueKey(empleado?.id),
               initialValue: empleado,
               validator: (_) => empleado == null ? 'Selecciona un empleado' : null,
               builder: (field) {
@@ -262,7 +265,7 @@ class _IncapacidadDetalleFormState extends ConsumerState<IncapacidadDetalleForm>
                       borderRadius: BorderRadius.circular(14),
                       onTap: empleadoState.isLoading ? null : () 
                         async {
-                          final item = await _seleccionarEmpleado(empleadoState.empleadoIncapacidad);
+                          final item = await _seleccionarEmpleado(empleadoState.empleados);
                           if (item == null || !mounted) return;
                           field.didChange(item);
                           setState(() => empleado = item);
@@ -285,7 +288,7 @@ class _IncapacidadDetalleFormState extends ConsumerState<IncapacidadDetalleForm>
                             CircleAvatar(
                               backgroundColor: colors.primaryContainer,
                               foregroundColor: colors.onPrimaryContainer,
-                              child: Text(selected == null || selected.nombreEmpleado.isEmpty ? '?' : selected.nombreEmpleado[0].toUpperCase()),
+                              child: Text(selected == null || selected.nombre.isEmpty ? '?' : selected.nombre[0].toUpperCase()),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -448,8 +451,8 @@ class _IncapacidadDetalleFormState extends ConsumerState<IncapacidadDetalleForm>
 
 class _EmpleadoSearchSheet extends StatefulWidget 
 {
-  final List<EmpleadoIncapacidad> empleados;
-  final String Function(EmpleadoIncapacidad) nombreEmpleado;
+  final List<Empleado> empleados;
+  final String Function(Empleado) nombreEmpleado;
 
   const _EmpleadoSearchSheet({required this.empleados, required this.nombreEmpleado});
 
@@ -548,7 +551,7 @@ class _EmpleadoSearchSheetState extends State<_EmpleadoSearchSheet>
                               itemBuilder: (context, index) {
                                 final item = resultados[index];
                                 final nombre = widget.nombreEmpleado(item);
-                                final inicial = item.nombreEmpleado.isNotEmpty ? item.nombreEmpleado[0].toUpperCase() : '?';
+                                final inicial = item.nombre.isNotEmpty ? item.nombre[0].toUpperCase() : '?';
 
                                 return ListTile(
                                   contentPadding: const EdgeInsets.symmetric(

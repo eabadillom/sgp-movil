@@ -1,35 +1,33 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sgp_movil/conf/config.dart';
-import 'package:sgp_movil/features/incapacidades/domain/domain.dart';
-import 'package:sgp_movil/features/incapacidades/presentacion/providers/incapacidad_repository_provider.dart';
+import 'package:sgp_movil/features/empleados/empleados.dart';
 
 final empleadoDetalleProvider = StateNotifierProvider<EmpleadoDetalleNotifier, EmpleadoDetalleState> ((ref)
 { 
-  final empleadoDetalleRepository = ref.watch(incapacidadDetalleRepositoryProvider);
+  final empleadosRepository = ref.watch(empleadoDetalleRepositoryProvider);
   
-  return EmpleadoDetalleNotifier(empleadoDetalleRepository);
+  return EmpleadoDetalleNotifier(empleadosRepository);
 });
 
 class EmpleadoDetalleNotifier extends StateNotifier<EmpleadoDetalleState>
 {
-  final IncapacidadDetalleRepository incapacidadDetalleRepository;
+  final EmpleadoRepository empleadoRepository;
   final LoggerSingleton log = LoggerSingleton.getInstance('EmpleadoDetalleNotifier');
-  
-  EmpleadoDetalleNotifier(this.incapacidadDetalleRepository) : super(EmpleadoDetalleState.initial());
-  
-  Future<void> obtenerEmpleados() async
+
+  EmpleadoDetalleNotifier(this.empleadoRepository) : super(EmpleadoDetalleState.initial());
+
+  Future<void> obtenerEmpleado(String numero) async
   {
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    state = EmpleadoDetalleState(isLoading: true);
 
     try {
-      final empleadoDetalle = await incapacidadDetalleRepository.getEmpleados();
+      final empleado = await empleadoRepository.getEmpleado(numero);
 
       state = state.copyWith(
         isLoading: false,
-        empleadoIncapacidad: empleadoDetalle,
+        empleado: empleado,
       );
-
-    }catch (e, stack) {
+    } catch (e, stack) {
       log.logger.severe('Error al cargar el registro', e, stack);
 
       state = state.copyWith(
@@ -43,12 +41,12 @@ class EmpleadoDetalleNotifier extends StateNotifier<EmpleadoDetalleState>
 class EmpleadoDetalleState
 {
   final bool isLoading;
-  final List<EmpleadoIncapacidad> empleadoIncapacidad;
+  final EmpleadoDetalle? empleado;
   final String? errorMessage;
 
   EmpleadoDetalleState({
     this.isLoading = false,
-    this.empleadoIncapacidad = const [],
+    this.empleado,
     this.errorMessage,
   });
 
@@ -56,11 +54,11 @@ class EmpleadoDetalleState
 
   EmpleadoDetalleState copyWith({
     bool? isLoading,
-    List<EmpleadoIncapacidad>? empleadoIncapacidad,
+    EmpleadoDetalle? empleado,
     String? errorMessage,
   }) => EmpleadoDetalleState(
     isLoading: isLoading ?? this.isLoading,
-    empleadoIncapacidad: empleadoIncapacidad ?? this.empleadoIncapacidad,
+    empleado: empleado ?? this.empleado,
     errorMessage: errorMessage ?? this.errorMessage,
   );
 }

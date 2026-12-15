@@ -19,9 +19,9 @@ class IncapacidadDatasourceImpl extends IncapacidadDatasource
       String fechaI = FormatUtil.stringToISO(fechaInicial);
       String fechaF = FormatUtil.stringToISO(fechaFinal);
       String contexto = Environment.obtenerUrlPorNombre('Movil'); 
-      String url =  '$contexto/incapacidades/$fechaI/$fechaF';
+      String url =  '$contexto/incapacidades';
 
-      final response = await httpService.dio.get<List>(url);
+      final response = await httpService.dio.get<List>(url, queryParameters: {'fechaIni': fechaI, 'fechaFin': fechaF});
 
       final List<Incapacidad> incapacidades = [];
 

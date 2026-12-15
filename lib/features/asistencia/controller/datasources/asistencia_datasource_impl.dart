@@ -20,7 +20,7 @@ class AsistenciaDatasourceImpl implements AsistenciaDatasource
 
     try {
       String contexto = Environment.obtenerUrlPorNombre('Movil');
-      String url = '$contexto/incidencias/asistencia/empleados';
+      String url = '$contexto/asistencias/por-empresa-planta';
 
       final response = await httpService.dio.get<List>(url, queryParameters: {'fechaInicio': FormatUtil.stringToISO(fechaInicio), 'fechaFin': FormatUtil.stringToISO(fechaFin), 'idPlanta': idPlanta, 'idEmpresa': idEmpresa});
       
@@ -59,9 +59,9 @@ class AsistenciaDatasourceImpl implements AsistenciaDatasource
 
     try {
       String contexto = Environment.obtenerUrlPorNombre('Movil');
-      String url = '$contexto/incidencias/empleado/obtenerDetalle';
+      String url = '$contexto/asistencias/$idEmpleado/empleado';
 
-      final response = await httpService.dio.get(url, queryParameters: {'fechaInicio': FormatUtil.stringToISO(fechaInicio), 'fechaFin': FormatUtil.stringToISO(fechaFin), 'idEmpleado': idEmpleado});
+      final response = await httpService.dio.get(url, queryParameters: {'fechaInicio': FormatUtil.stringToISO(fechaInicio), 'fechaFin': FormatUtil.stringToISO(fechaFin)});
       
       EmpleadoDetalle empleado = EmpleadoDetalleMapper.detalleFromJson(response.data);
 
@@ -94,7 +94,7 @@ class AsistenciaDatasourceImpl implements AsistenciaDatasource
 
     try {
       String contexto = Environment.obtenerUrlPorNombre('Movil');
-      String url = '$contexto/asistencia/estatus';
+      String url = '$contexto/asistencias/estatus';
 
       final response = await httpService.dio.get(url);
       

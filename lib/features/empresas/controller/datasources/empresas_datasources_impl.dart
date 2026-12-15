@@ -18,7 +18,7 @@ class EmpresasDatasourcesImpl extends EmpresasDatasource
 
     try {
       String contexto = Environment.obtenerUrlPorNombre('Movil');
-      String url = '$contexto/empresas/obtenerEmpresas';
+      String url = '$contexto/empresas';
       
       final response = await httpService.dio.get(url);
       

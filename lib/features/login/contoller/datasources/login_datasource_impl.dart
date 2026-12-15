@@ -18,7 +18,7 @@ class LoginDatasourceImpl
     try {
       httpService.setAccessToken(token);
       String contexto = Environment.obtenerUrlPorNombre('Movil');
-      String url = '$contexto/verificar';
+      String url = '$contexto/sesiones/verificar';
       final response = await httpService.dio.get(url);
 
       if (response.statusCode == 200) {
@@ -64,7 +64,7 @@ class LoginDatasourceImpl
       //final response = await httpService.dio.get('/generar', data: {'numeroUsuario': numeroEmpleado});
       //final response = await httpService.dio.get('/generar', queryParameters: {'numeroEmpleado': numeroEmpleado});
       String contexto = Environment.obtenerUrlPorNombre('Movil');
-      String url = '$contexto/generar';
+      String url = '$contexto/sesiones';
       final response = await httpService.dio.request(url, data: {'numeroUsuario': numeroEmpleado}, options: Options(method: 'POST'));
 
       LoginUsuario loginUsuario = LoginUsuarioMapper.tokenJsonToEntity(response.data);
@@ -102,7 +102,7 @@ class LoginDatasourceImpl
     {
       httpService.setAccessToken(token);
       String contexto = Environment.obtenerUrlPorNombre('Movil');
-      String url = '$contexto/deshabilitar';
+      String url = '$contexto/sesiones/logout';
       String method = 'GET';
 
       final response = await httpService.dio.request(url, options: Options(method: method));

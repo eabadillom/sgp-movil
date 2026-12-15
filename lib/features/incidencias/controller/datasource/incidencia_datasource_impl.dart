@@ -21,9 +21,9 @@ class IncidenciaDatasourceImpl extends IncidenciaDatasource
       String fechaI = FormatUtil.stringToISO(fechaInicial);
       String fechaF = FormatUtil.stringToISO(fechaFinal);
       String contexto = Environment.obtenerUrlPorNombre('Movil');
-      String url = '$contexto/incidencias/$tipo/$fechaI/$fechaF';
+      String url = '$contexto/incidencias';
 
-      final response = await httpService.dio.get<List>(url);
+      final response = await httpService.dio.get<List>(url, queryParameters: {'tipo': tipo, 'fechaIni': fechaI, 'fechaFin': fechaF});
 
       final List<Incidencia> incidencias = [];
 

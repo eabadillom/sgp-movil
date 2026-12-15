@@ -6,7 +6,7 @@ import 'package:sgp_movil/features/dashboard/presentation/bloc/notifications/not
 import 'package:sgp_movil/features/dashboard/presentation/screens/screens.dart';
 import 'package:sgp_movil/features/shared/shared.dart';
 
-class NotificationsList extends StatelessWidget 
+class NotificationsList extends StatefulWidget
 {
   final List<PushMessage> notifications;
   final String searchTerm;
@@ -16,15 +16,46 @@ class NotificationsList extends StatelessWidget
   const NotificationsList({super.key,  required this.notifications, required this.searchTerm, required this.filterIndex, required this.isDescending});
 
   @override
+  State<NotificationsList> createState() => _NotificationsListState();
+}
+
+class _NotificationsListState extends State<NotificationsList>
+{
+  late List<PushMessage> _orderedNotifications;
+
+  @override
+  void initState()
+  {
+    super.initState();
+    _sortNotifications();
+  }
+
+  @override
+  void didUpdateWidget(NotificationsList oldWidget)
+  {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.notifications, widget.notifications) || oldWidget.isDescending != widget.isDescending) {
+      _sortNotifications();
+    }
+  }
+
+  void _sortNotifications()
+  {
+    _orderedNotifications = List<PushMessage>.of(widget.notifications);
+    _orderedNotifications.sort((a, b) => widget.isDescending ? b.sentDate.compareTo(a.sentDate) : a.sentDate.compareTo(b.sentDate));
+  }
+
+  @override
   Widget build(BuildContext context) 
   {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
+    final searchTerm = widget.searchTerm.toLowerCase();
 
-    final filtered = notifications.where((notif) 
+    final filtered = _orderedNotifications.where((notif)
     {
-      final matchesSearch = notif.title.toLowerCase().contains(searchTerm.toLowerCase()) || notif.body.toLowerCase().contains(searchTerm.toLowerCase());
-      final matchesFilter = switch (filterIndex) 
+      final matchesSearch = notif.title.toLowerCase().contains(searchTerm) || notif.body.toLowerCase().contains(searchTerm);
+      final matchesFilter = switch (widget.filterIndex)
       {
         1 => notif.read, // Leídas
         2 => !notif.read, // No leídas
@@ -33,15 +64,6 @@ class NotificationsList extends StatelessWidget
       
       return matchesSearch && matchesFilter;
     }).toList();
-
-    filtered.sort((a, b) 
-    {
-      if (isDescending) {
-        return b.sentDate.compareTo(a.sentDate);
-      } else {
-        return a.sentDate.compareTo(b.sentDate);
-      }
-    });
 
     if (filtered.isEmpty) {
       return const EmptyNotifications(

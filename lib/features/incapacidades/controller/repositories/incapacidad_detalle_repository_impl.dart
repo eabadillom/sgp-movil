@@ -17,12 +17,6 @@ class IncapacidadDetalleRepositoryImpl extends IncapacidadDetalleRepository
   {
     return datasource.cancelarIncapacidad(numeroUsuario, incapacidad);
   }
-
-  @override
-  Future<List<EmpleadoIncapacidad>> getEmpleados() 
-  {
-    return datasource.getEmpleados();
-  }
   
   @override
   Future<List<TipoIncapacidad>> getTipoIncapacidad() 

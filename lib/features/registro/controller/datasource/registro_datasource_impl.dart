@@ -8,9 +8,7 @@ class RegistroDatasourceImpl extends RegistroDatasource
   final DioClient httpService = DioClient();
   final String accessToken;
 
-  RegistroDatasourceImpl({
-    required this.accessToken,
-  });
+  RegistroDatasourceImpl({required this.accessToken});
 
   @override
   Future<List<Registro>> getRegistro(DateTime fechaIni, DateTime fechaFin, String codigo) async
@@ -21,9 +19,9 @@ class RegistroDatasourceImpl extends RegistroDatasource
       String fechaI = FormatUtil.stringToISO(fechaIni);
       String fechaF = FormatUtil.stringToISO(fechaFin);
       String contexto = Environment.obtenerUrlPorNombre('Movil'); 
-      String url = '$contexto/registros/$fechaI/$fechaF/$codigo';
+      String url = '$contexto/asistencias/por-estatus';
 
-      final response = await httpService.dio.get<List>(url);
+      final response = await httpService.dio.get<List>(url, queryParameters: {'fechaIni': fechaI, 'fechaFin': fechaF, 'estatus': codigo});
       
       final List<Registro> registros = [];
       for (final registro in response.data ?? []) 

@@ -19,7 +19,7 @@ class CambiarContraseniaDatasourceImpl extends CambiarContraseniaDatasource
     try {
       httpService.setAccessToken(accessToken);
       String contexto = Environment.obtenerUrlPorNombre('Movil');
-      String url = '$contexto/autenticacion/cambiarPassword';
+      String url = '$contexto/sesiones/cambiar-password';
 
       final response = await httpService.dio.post(url, data: {'password': palabra});
 

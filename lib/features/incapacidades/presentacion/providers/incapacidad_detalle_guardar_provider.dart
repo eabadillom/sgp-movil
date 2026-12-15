@@ -32,8 +32,8 @@ class IncapacidadDetalleGuardarNotifier extends StateNotifier<IncapacidadDetalle
         errorMessage: null,
         mostrarMensaje: true,
       );
-    } on NoInternetException {
-      final errorMsg = 'Error: sin conexion a internet';
+    } on NoInternetException catch (e) {
+      final errorMsg = e.message;
       log.logger.severe(errorMsg);
       
       state = state.copyWith(
@@ -60,12 +60,30 @@ class IncapacidadDetalleGuardarNotifier extends StateNotifier<IncapacidadDetalle
         errorMessage: errorMsg,
         mostrarMensaje: true,
       );
+    } on UnexpectedException catch (e) {
+      final errorMsg = e.message;
+      log.logger.severe(errorMsg);
+
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: errorMsg,
+        mostrarMensaje: true,
+      );
+    } catch (e, stackTrace) {
+      const errorMsg = 'No fue posible guardar la incapacidad. Intenta nuevamente.';
+      log.logger.severe('Error inesperado al guardar la incapacidad.', e, stackTrace);
+
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: errorMsg,
+        mostrarMensaje: true,
+      );
     }
   }
 
   void marcarMensajeMostrado() 
   {
-    state = state.copyWith(isLoading: true, mostrarMensaje: false);
+    state = state.copyWith(mostrarMensaje: false);
   }
 }
 

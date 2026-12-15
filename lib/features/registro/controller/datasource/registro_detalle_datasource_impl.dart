@@ -11,30 +11,20 @@ class RegistroDetalleDatasourceImpl extends RegistroDetalleDatasource
 
   RegistroDetalleDatasourceImpl({required this.accessToken});
 
-  //registros/{id}/estatus
   @override
-  Future<RegistroDetalle> actualizarRegistro(
-    int id,
-    Map<String, dynamic> registro,
-  ) async {
+  Future<RegistroDetalle> actualizarRegistro(int id, Map<String, dynamic> registro) async 
+  {
     httpService.setAccessToken(accessToken);
     try {
       final String method = 'PATCH';
       String contexto = Environment.obtenerUrlPorNombre('Movil'); 
-      final String url = '$contexto/registros/$id/estatus';
+      final String url = '$contexto/asistencias/$id';
 
-      final response = await httpService.dio.request(
-        url,
-        data: registro,
-        options: Options(method: method),
-      );
+      final response = await httpService.dio.request(url, data: registro, options: Options(method: method));
 
-      final reg = RegistroDetalleMapper.jsonToEntity(response.data);
-      return reg;
+      return RegistroDetalleMapper.jsonToEntity(response.data);
     } on DioException catch (e) {
-      log.logger.warning(
-        'DioError: ${e.response?.statusCode} - ${e.response?.data}',
-      );
+      log.logger.warning('DioError: ${e.response?.statusCode} - ${e.response?.data}');
       throw Exception('Error al actualizar registro');
     } catch (e) {
       log.logger.severe(e);
@@ -42,16 +32,15 @@ class RegistroDetalleDatasourceImpl extends RegistroDetalleDatasource
     }
   }
 
-  //registros/{id}/estatus
   @override
-  Future<RegistroDetalle> registroDetalle(int id) async {
+  Future<RegistroDetalle> registroDetalle(int id) async 
+  {
     httpService.setAccessToken(accessToken);
     try {
       String contexto = Environment.obtenerUrlPorNombre('Movil'); 
-      String url = '$contexto/registros/$id/estatus';
+      String url = '$contexto/asistencias/$id';
       final response = await httpService.dio.get(url);
-      final registro = RegistroDetalleMapper.jsonToEntity(response.data);
-      return registro;
+      return RegistroDetalleMapper.jsonToEntity(response.data);
     } on DioException catch (e) {
       if (e.response!.statusCode == 404) throw NotFound();
       throw Exception();

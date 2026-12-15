@@ -20,7 +20,7 @@ class IncapacidadDetalleDatasourceImpl extends IncapacidadDetalleDatasource
     
     try {
       String contexto = Environment.obtenerUrlPorNombre('Movil'); 
-      String url = '$contexto/incapacidad/$idIncapacidad';
+      String url = '$contexto/incapacidades/$idIncapacidad';
 
       final response = await httpService.dio.get(url);
       
@@ -39,9 +39,9 @@ class IncapacidadDetalleDatasourceImpl extends IncapacidadDetalleDatasource
     httpService.setAccessToken(accessToken);
 
     try {
-      final String method = 'PATCH';
+      final String method = 'DELETED';
       String contexto = Environment.obtenerUrlPorNombre('Movil'); 
-      String url = '$contexto/incapacidad/$numeroUsuario/cancelar';
+      String url = '$contexto/incapacidades/$numeroUsuario';
 
       final response = await httpService.dio.request(url, data: incapacidad, options: Options(method: method));
       
@@ -62,38 +62,13 @@ class IncapacidadDetalleDatasourceImpl extends IncapacidadDetalleDatasource
   }
   
   @override
-  Future<List<EmpleadoIncapacidad>> getEmpleados() async
-  {
-    httpService.setAccessToken(accessToken);
-
-    try {
-      String contexto = Environment.obtenerUrlPorNombre('Movil'); 
-      String url = '$contexto/incapacidad/empleados';
-
-      final response = await httpService.dio.get(url);
-      
-      final List<EmpleadoIncapacidad> empleados = [];
-
-      for (final empleado in response.data ?? []) 
-      {
-        empleados.add(EmpleadoMapper.jsonToEntity(empleado));
-      }
-
-      return empleados;
-    }catch (e) {
-      log.logger.warning(e.toString());
-      throw Exception("Hubo algun problema al obtener la informacion");
-    }
-  }
-  
-  @override
   Future<List<TipoIncapacidad>> getTipoIncapacidad() async
   {
     httpService.setAccessToken(accessToken);
 
     try {
       String contexto = Environment.obtenerUrlPorNombre('Movil'); 
-      String url = '$contexto/incapacidad/tiposIncapacidades';
+      String url = '$contexto/incapacidades/tipos-incapacidades';
       final List<TipoIncapacidad> tiposIncapacidades = [];
 
       final response = await httpService.dio.get(url);      
@@ -117,7 +92,7 @@ class IncapacidadDetalleDatasourceImpl extends IncapacidadDetalleDatasource
     
     try {
       String contexto = Environment.obtenerUrlPorNombre('Movil'); 
-      String url = '$contexto/incapacidad/controlIncapacidades';
+      String url = '$contexto/incapacidades/control-incapacidades';
       final List<ControlIncapacidad> controlIncapacidades = [];
 
       final response = await httpService.dio.get(url);      
@@ -141,7 +116,7 @@ class IncapacidadDetalleDatasourceImpl extends IncapacidadDetalleDatasource
 
     try {
       String contexto = Environment.obtenerUrlPorNombre('Movil'); 
-      String url = '$contexto/incapacidad/riesgosTrabajos';
+      String url = '$contexto/incapacidades/riesgos-trabajos';
       final List<RiesgoTrabajo> riesgoTrabajo = [];
 
       final response = await httpService.dio.get(url);      
@@ -165,7 +140,7 @@ class IncapacidadDetalleDatasourceImpl extends IncapacidadDetalleDatasource
 
     try {
       String contexto = Environment.obtenerUrlPorNombre('Movil'); 
-      String url = '$contexto/incapacidad/tiposRiesgos';
+      String url = '$contexto/incapacidades/tipos-riesgos';
       final List<TipoRiesgo> tipoRiesgo = [];
 
       final response = await httpService.dio.get(url);      
@@ -186,10 +161,11 @@ class IncapacidadDetalleDatasourceImpl extends IncapacidadDetalleDatasource
   Future<IncapacidadGuardarDetalle> guardarIncapacidad(Map<String, dynamic> incapacidad) async
   {
     httpService.setAccessToken(accessToken);
+
     try {
-      final String method = 'PATCH';
+      final String method = 'POST';
       String contexto = Environment.obtenerUrlPorNombre('Movil'); 
-      final String url = '$contexto/incapacidad/guardar';
+      final String url = '$contexto/incapacidades';
 
       final response = await httpService.dio.request(url, data: incapacidad, options: Options(method: method));
 
@@ -197,21 +173,67 @@ class IncapacidadDetalleDatasourceImpl extends IncapacidadDetalleDatasource
 
       return inc;
     } on DioException catch (e) {
-      log.logger.warning('Entre a incapacidad detalle datasource impl');
-      
-      if (e.type == DioExceptionType.connectionTimeout || e.type == DioExceptionType.unknown) {
-        throw NoInternetException();
-      } else if(e.type == DioExceptionType.badResponse){
-        throw ServerException(message: e.response?.data);
-      } else if (e.response?.statusCode == 409) {
-        throw ServerException(message: 'Error: el registro de la incapacidad ya existe');
-      } else {
-        throw ServerException(message: 'Error, contacte con el administrador de sistemas');
+      log.logger.warning('Error al guardar incapacidad (${e.response?.statusCode}): ${e.response?.data ?? e.message}');
+
+      final statusCode = e.response?.statusCode;
+      if (statusCode == 404) {
+        throw ServerException(message: 'El recurso solicitado no existe o fue movido. Contacte con el administrador de sistemas.');
       }
-    } catch (e) {
-      log.logger.warning(e);
-      throw RegistroNotFound("Error: contacte con el administrador de sistemas");
+      if (statusCode == 409) {
+        throw ServerException(message: 'El registro de la incapacidad ya existe.');
+      }
+      if (statusCode == 500) {
+        throw ServerException(message: 'Ocurrió un error en el servidor. Contacte con el administrador de sistemas.');
+      }
+
+      if (e.response == null && (e.type == DioExceptionType.connectionTimeout || e.type == DioExceptionType.sendTimeout || e.type == DioExceptionType.receiveTimeout || e.type == DioExceptionType.connectionError || e.type == DioExceptionType.unknown)) 
+      {
+        throw NoInternetException('No fue posible conectar con el servidor. Verifica tu conexión a internet e intenta nuevamente.');
+      }
+
+      final mensaje = _obtenerMensajeError(e.response?.data);
+      throw ServerException(message: mensaje);
+    } catch (e, stackTrace) {
+      log.logger.severe('Error inesperado al guardar la incapacidad.', e, stackTrace);
+      throw UnexpectedException('No fue posible guardar la incapacidad. Intenta nuevamente o contacta al administrador de sistemas.');
     }
+  }
+
+  String _obtenerMensajeError(dynamic data) 
+  {
+    if (data is String && data.trim().isNotEmpty) {
+      return data.trim();
+    }
+
+    if (data is Map) 
+    {
+      for (final key in ['mensajeError', 'message', 'mensaje', 'error', 'detail', 'title']) 
+      {
+        final value = data[key];
+        if (value is String && value.trim().isNotEmpty) {
+          return value.trim();
+        }
+      }
+
+      final errors = data['errors'];
+      if (errors is Map) {
+        for (final value in errors.values) 
+        {
+          if (value is String && value.trim().isNotEmpty) {
+            return value.trim();
+          }
+          if (value is Iterable) {
+            for (final message in value) {
+              if (message is String && message.trim().isNotEmpty) {
+                return message.trim();
+              }
+            }
+          }
+        }
+      }
+    }
+
+    return 'No fue posible guardar la incapacidad. Contacte con el administrador de sistemas.';
   }
 
 }

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sgp_movil/conf/loggers/logger_singleton.dart';
 import 'package:sgp_movil/features/dashboard/presentation/providers/usuario_detalle_provider.dart';
+import 'package:sgp_movil/features/empleados/empleados.dart';
 import 'package:sgp_movil/features/login/domain/domain.dart';
 import 'package:sgp_movil/features/login/contoller/controller.dart';
 import 'package:sgp_movil/features/login/domain/entities/user_log_data.dart';
@@ -72,22 +73,38 @@ class LoginNotifier extends StateNotifier<LoginState>
     {
       final data = await obtenerDatosUsuario();
 
-      if (data.faltaInfo) {
-        log.logger.info('Información de usuario incompleta');
-        final hayDatosGuardados = data.hayTokens || data.accessToken != null || data.refreshToken != null || data.numeroEmpleado != null || data.nombre != null || data.contrasenia != null;
-        await logout(hayDatosGuardados ? 'La sesión guardada está incompleta. Inicia sesión nuevamente.' : null);
-        return;
+      if (data.hayTokens && !data.faltaInfo) {
+        log.logger.info('Tokens válidos, re-autenticando usuario.');
+        final usuario = Usuario(numeroEmpleado: data.numeroEmpleado!, nombre: data.nombre!, contrasenia: data.contrasenia!);
+        final status = await loginRepository.checkTokenStatus(data.accessToken!);
+        if(status == 200) 
+        {
+          EmpleadoDatasourceImpl empleadoDetalleImpl = EmpleadoDatasourceImpl(accessToken: data.accessToken!);
+          EmpleadoDetalle empleadoDetalle = await empleadoDetalleImpl.getEmpleado(data.numeroEmpleado!);
+          final tokenObj = Token(accessToken: data.accessToken!, refreshToken: data.refreshToken!);
+          LoginUsuario loginUsuario = LoginUsuario(numeroUsuario: empleadoDetalle.numero, nombreUsuario: empleadoDetalle.nombre, 
+            primerApUsuario: empleadoDetalle.primerApellido, segundoApUsuario: empleadoDetalle.segundoApellido,
+            puesto: empleadoDetalle.puesto, accessToken: tokenObj.accessToken, refreshToken: tokenObj.refreshToken);
+          
+          _configurarDetalleUsuario(loginUsuario);
+          _setLoggedUser(tokenObj, usuario);
+        } else {
+          log.logger.warning('Token inválido o expirado'); 
+          log.logger.info('Se realizará un nuevo login para obtener tokens.');
+        }
       }
 
-      if (!data.hayTokens) 
-      {
-        log.logger.info('No se encontró un token de sesión');
-        await logout('No se encontró un token de sesión. Inicia sesión nuevamente.');
-        return;
+      if(!data.hayTokens && !data.faltaInfo) {
+        log.logger.info('Tokens inválidos o no existen, realizando nuevo login.');
+        final usuario = Usuario(numeroEmpleado: data.numeroEmpleado!, nombre: data.nombre!, contrasenia: data.contrasenia!);
+        await _nuevaSesion(usuario);
       }
 
-      log.logger.info('Validando token de sesión.');
-      await _manejarTokens(data);
+      if(!data.hayTokens && data.faltaInfo){
+        log.logger.info('No hay tokens ni usuario');
+        return logout();
+      }
+
     } on CustomError catch (e) {
       log.logger.warning('Error al validar la sesión: ${e.message}');
       await logout(e.message);
@@ -103,33 +120,17 @@ class LoginNotifier extends StateNotifier<LoginState>
     }
   }
 
-  Future<void> _manejarTokens(UserLogData data) async 
+  Future<void> _nuevaSesion(Usuario usuario) async 
   {
-    final accessToken = data.accessToken;
-    final refreshToken = data.refreshToken;
-    if (accessToken == null || accessToken.trim().isEmpty || refreshToken == null || refreshToken.trim().isEmpty) 
-    {
-      await logout('El token de sesión está incompleto. Inicia sesión nuevamente.');
-      return;
-    }
+    final loginUsuario = await loginRepository.login(usuario.numeroEmpleado, usuario.nombre, usuario.contrasenia);
+    final token = Token(accessToken: loginUsuario.accessToken, refreshToken: loginUsuario.refreshToken);
 
-    final status = await loginRepository.checkTokenStatus(accessToken);
-
-    if (status != 200) 
-    {
-      await logout('La sesión expiró o el token no es válido. Inicia sesión nuevamente.');
-      return;
-    }
-
-    final loginUsuario = await loginRepository.login(data.numeroEmpleado!, data.nombre!, data.contrasenia!);
-    final usuario = Usuario(numeroEmpleado: data.numeroEmpleado!, nombre: data.nombre!, contrasenia: data.contrasenia!);
-    final tokenObj = Token(accessToken: accessToken, refreshToken: refreshToken);
-
-    _configurarDetalleUsuario(loginUsuario);
-    await _setLoggedUser(tokenObj, usuario);
+    await _configurarDetalleUsuario(loginUsuario);
+    _setLoggedUser(token, usuario);
   }
 
-  void _configurarDetalleUsuario(LoginUsuario loginUsuario) {
+  Future<void> _configurarDetalleUsuario(LoginUsuario loginUsuario) async 
+  {
     final usuarioDetalle = UsuarioDetalle(
       numeroUsuario: loginUsuario.numeroUsuario,
       nombreUsuario: loginUsuario.nombreUsuario,
