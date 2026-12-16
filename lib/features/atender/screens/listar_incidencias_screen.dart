@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sgp_movil/conf/config.dart';
-import 'package:sgp_movil/features/atender/providers/estatus_provider.dart';
-import 'package:sgp_movil/features/atender/providers/listar_provider.dart';
+import 'package:sgp_movil/features/atender/atender.dart';
 import 'package:sgp_movil/features/incidencias/domain/entities/incidencia.dart';
 import 'package:sgp_movil/features/shared/shared.dart';
 
@@ -32,6 +31,7 @@ class _ListarIncidenciasState extends ConsumerState<ListarIncidenciasScreen>
   late String nombrePantalla;
   late String estatus;
   late String rutaDetalle;
+  bool _haBuscado = false;
 
   @override
   void initState() 
@@ -152,37 +152,35 @@ class _ListarIncidenciasState extends ConsumerState<ListarIncidenciasScreen>
     return Builder(
       builder: (context) 
       {
-        if (incidenciasState.isLoading) {
-          return const Center(child: CircularProgressIndicator());
-        }
-
         final filtradas = incidenciasState.filtradasPor(estatus);
 
-        if (filtradas.isEmpty) 
+        if (incidenciasState.isLoading) {
+          return const Center(child: CircularProgressIndicator());
+        } else if (filtradas.isEmpty)
         {
           return Align(
             alignment: Alignment(0, -0.25),
             child: EstadoInicialBusqueda(
               icono: Icons.manage_search_rounded,
-              titulo: 'Consulta de $nombrePantalla',
-              subtitulo: 'Desliza el panel inferior y utiliza los filtros para consultar registros.',
+              titulo: _haBuscado ? 'Sin resultados' : 'Consulta de $nombrePantalla',
+              subtitulo: _haBuscado ? 'No se encontraron registros para los filtros seleccionados.' : 'Desliza el panel inferior y utiliza los filtros para consultar registros.',
             ),
           );
-        }
-
-        return Column(
-          children: 
-          [
-            Expanded(
-              child: ListaTarjetaGenerica<Incidencia>(
-                items: filtradas,
-                getTitle: (incidencia) =>'${incidencia.nombreSolicitante} ${incidencia.primerApSolicitante} ${incidencia.segundoApSolicitante}',
-                getSubtitle: (incidencia) => 'Registrado el ${FormatUtil.stringToStandard(incidencia.fechaCaptura)}',
-                getRoute: (incidencia) => '/$rutaDetalle/${incidencia.idIncidencia}/${incidencia.codigoTipoIncidencia}/$fechaIni/$fechaFin',
+        } else {
+          return Column(
+            children:
+            [
+              Expanded(
+                child: ListaTarjetaGenerica<Incidencia>(
+                  items: filtradas,
+                  getTitle: (incidencia) =>'${incidencia.nombreSolicitante} ${incidencia.primerApSolicitante} ${incidencia.segundoApSolicitante}',
+                  getSubtitle: (incidencia) => 'Registrado el ${FormatUtil.stringToStandard(incidencia.fechaCaptura)}',
+                  getRoute: (incidencia) => '/$rutaDetalle/${incidencia.idIncidencia}/${incidencia.codigoTipoIncidencia}/$fechaIni/$fechaFin',
+                ),
               ),
-            ),
-          ],
-        );
+            ],
+          );
+        }
       },
     );
   }
@@ -191,6 +189,7 @@ class _ListarIncidenciasState extends ConsumerState<ListarIncidenciasScreen>
   {
     FocusScope.of(context).unfocus();
 
+    setState(() => _haBuscado = true);
     await ref.read(listarNotifierProvider(tipo).notifier).cargarInicidencias(fechaIni!, fechaFin!);
 
     if (mounted) {

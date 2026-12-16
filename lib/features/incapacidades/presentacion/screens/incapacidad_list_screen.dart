@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sgp_movil/conf/config.dart';
-import 'package:sgp_movil/features/incapacidades/domain/entities/incapacidad.dart';
-import 'package:sgp_movil/features/incapacidades/presentacion/providers/incapacidad_list_provider.dart';
+import 'package:sgp_movil/features/incapacidades/incapacidades.dart';
 import 'package:sgp_movil/features/shared/shared.dart';
 
 class IncapacidadListScreen extends ConsumerStatefulWidget 
@@ -127,6 +126,31 @@ class _IncapacidadListState extends ConsumerState<IncapacidadListScreen>
   {
     if (state.isLoading) {
       return const Center(child: CircularProgressIndicator());
+    }
+
+    if (state.errorMessage != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.error_outline, color: Theme.of(context).colorScheme.error, size: 40),
+              const SizedBox(height: 8),
+              Text(
+                state.errorMessage!,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+              TextButton.icon(
+                onPressed: _buscar,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Reintentar'),
+              ),
+            ],
+          ),
+        ),
+      );
     }
 
     final registros = state.filtradasPor();

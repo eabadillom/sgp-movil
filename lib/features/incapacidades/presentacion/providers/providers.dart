@@ -1,5 +1,4 @@
 export 'control_incapacidad_detalle_provider.dart';
-export 'empleado_detalle_provider.dart';
 export 'incapacidad_detalle_provider.dart';
 export 'incapacidad_detalle_guardar_provider.dart';
 export 'incapacidad_list_provider.dart';

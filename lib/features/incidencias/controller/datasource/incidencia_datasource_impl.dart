@@ -21,9 +21,9 @@ class IncidenciaDatasourceImpl extends IncidenciaDatasource
       String fechaI = FormatUtil.stringToISO(fechaInicial);
       String fechaF = FormatUtil.stringToISO(fechaFinal);
       String contexto = Environment.obtenerUrlPorNombre('Movil');
-      String url = '$contexto/incidencias/$tipo/$fechaI/$fechaF';
+      String url = '$contexto/incidencias';
 
-      final response = await httpService.dio.get<List>(url);
+      final response = await httpService.dio.get<List>(url, queryParameters: {'tipo': tipo, 'fechaIni': fechaI, 'fechaFin': fechaF});
 
       final List<Incidencia> incidencias = [];
 
@@ -31,48 +31,64 @@ class IncidenciaDatasourceImpl extends IncidenciaDatasource
         incidencias.add(IncidenciaMapper.jsonToEntity(incidencia));
       }
       return incidencias;
-    } catch (e) {
-      log.logger.warning(e.toString());
-      throw Exception("Hubo algun problema al obtener la informacion");
+    } on DioException catch (e) {
+      log.logger.warning('Error al obtener el listado de incidencias (${e.response?.statusCode}): ${e.response?.data ?? e.message}');
+      final statusCode = e.response?.statusCode;
+
+      switch (e.type) 
+      {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          throw ConnectionTimeoutException();
+        case DioExceptionType.badResponse:
+          final mensaje = e.response?.data?['message'] ?? 'Hubo algun problema al obtener la informacion. Contacte con el administrador de sistemas.';
+          log.logger.warning('Error $statusCode: $mensaje');
+        throw SGPMovilException(mensaje);
+        case DioExceptionType.cancel:
+          throw SGPMovilException('La petición fue cancelada');
+        case DioExceptionType.connectionError:
+          throw NetworkException();
+        default:
+          throw ServerException();
+      }
     }
   }
 
   @override
-  Future<dynamic> actualizarIncidencia(
-    String baseUrl,
-    int id,
-    Map<String, dynamic> incidencia,
-  ) async {
+  Future<dynamic> actualizarIncidencia(String baseUrl, int id, Map<String, dynamic> incidencia) async 
+  {
     httpService.setAccessToken(accessToken);
 
     try {
       final String method = 'PATCH';
       baseUrl = Environment.obtenerUrlPorNombre('Movil');
-      String url = '$baseUrl/solicitudes/$id/estatus';
+      String url = '$baseUrl/solicitudes/$id';
       log.logger.info('URL: $url');
       log.logger.info('Incidencia: ${incidencia.toString()}');
-      final response = httpService.dio.request(
-        url,
-        data: incidencia,
-        options: Options(method: method),
-      );
+      final response = httpService.dio.request(url, data: incidencia, options: Options(method: method));
       return response;
     } on DioException catch (e) {
+      log.logger.warning('Error al actualizar la incidencia (${e.response?.statusCode}): ${e.response?.data ?? e.message}');
       final statusCode = e.response?.statusCode;
-      final data = e.response?.data;
 
-      String mensajeError;
-      if (data is String) {
-        mensajeError = data;
-      } else {
-        mensajeError = "Error desconocido del servidor.";
+      switch (e.type) 
+      {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          throw ConnectionTimeoutException();
+        case DioExceptionType.badResponse:
+          final mensaje = e.response?.data?['message'] ?? 'Hubo algun problema al actualizar la incidencia. Contacte con el administrador de sistemas.';
+          log.logger.warning('Error $statusCode: $mensaje');
+        throw SGPMovilException(mensaje);
+        case DioExceptionType.cancel:
+          throw SGPMovilException('La petición fue cancelada');
+        case DioExceptionType.connectionError:
+          throw NetworkException();
+        default:
+          throw ServerException();
       }
-
-      log.logger.warning('Error ($statusCode): $mensajeError');
-      throw Exception(mensajeError); // ← Lanza el mensaje tal cual
-    } catch (e) {
-      log.logger.severe(e);
-      throw Exception("Error inesperado. Contacte con el administrador.");
     }
   }
 }

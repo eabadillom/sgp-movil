@@ -1,6 +1,4 @@
-import 'package:sgp_movil/features/atender/providers/estatus_provider.dart';
-import 'package:sgp_movil/features/atender/providers/fecha_provider.dart';
-import 'package:sgp_movil/features/atender/providers/listar_provider.dart';
+import 'package:sgp_movil/features/atender/atender.dart';
 
 String formatDate(DateTime date) =>
     '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';

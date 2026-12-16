@@ -1,8 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sgp_movil/conf/loggers/logger_singleton.dart';
-import 'package:sgp_movil/conf/util/format_util.dart';
-import 'package:sgp_movil/features/atender/providers/listar_repository_provider.dart';
-import 'package:sgp_movil/features/incidencias/domain/domain.dart';
+import 'package:sgp_movil/conf/config.dart';
+import 'package:sgp_movil/features/atender/atender.dart';
+import 'package:sgp_movil/features/incidencias/incidencias.dart';
 
 final listarNotifierProvider = StateNotifierProvider.family<ListarNotifier, ListarState, String>((ref, tipo) 
 {
@@ -20,16 +19,17 @@ class ListarNotifier extends StateNotifier<ListarState>
 
   Future<void> cargarInicidencias(DateTime fechaInicial, DateTime fechaFinal) async 
   {
-    state = state.copyWith(isLoading: true, errorMessage: null);
-    try {
-      final incidencias = await incidenciaRepository.getInicidencias(tipo, FormatUtil.dateFormated(fechaInicial), FormatUtil.dateFormated(fechaFinal));
-      state = state.copyWith(isLoading: false, incidencias: incidencias);
-    } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: 'Error al cargar las incidencias',
-      );
-      log.logger.warning('Error al cargar incidencias: $e');
+    state = state.copyWith(isLoading: true, clearError: true);
+
+    final resultados = await incidenciaRepository.getInicidencias(tipo, FormatUtil.dateFormated(fechaInicial), FormatUtil.dateFormated(fechaFinal));
+
+    switch(resultados) 
+    {
+      case Success():
+        state = state.copyWith(isLoading: false, incidencias: resultados.data);
+      case Error():
+        log.logger.warning(resultados.customError.message);
+        state = state.copyWith(isLoading: false, errorMessage: resultados.customError.message);
     }
   }
 
@@ -73,11 +73,12 @@ class ListarState {
     bool? isLoading,
     List<Incidencia>? incidencias,
     String? errorMessage,
+    bool clearError = false,
     String? busqueda,
   }) => ListarState(
     isLoading: isLoading ?? this.isLoading,
     incidencias: incidencias ?? this.incidencias,
-    errorMessage: errorMessage ?? this.errorMessage,
+    errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
     busqueda: busqueda ?? this.busqueda,
   );
 }

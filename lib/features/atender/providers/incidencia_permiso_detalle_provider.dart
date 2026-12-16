@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sgp_movil/conf/loggers/logger_singleton.dart';
-import 'package:sgp_movil/features/atender/providers/incidencia_repository_provider.dart';
-import 'package:sgp_movil/features/incidencias/domain/domain.dart';
+import 'package:sgp_movil/conf/config.dart';
+import 'package:sgp_movil/features/atender/atender.dart';
+import 'package:sgp_movil/features/incidencias/incidencias.dart';
 
 final incidenciaPermisoDetalleProvider = StateNotifierProvider.autoDispose<IncidenciaPermisoDetalleNotifier, IncidenciaPermisoDetalleState>((ref) 
 {
@@ -19,41 +19,33 @@ class IncidenciaPermisoDetalleNotifier extends StateNotifier<IncidenciaPermisoDe
 
   Future<void> obtenerIncidenciaPermiso(int idIncidencia) async 
   {
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    state = state.copyWith(isLoading: true, clearError: true);
 
-    try {
-      final incidenciaPermisoDetalle = await incidenciaPermisoDetalleRepository.obtenerIncidenciaPermiso(idIncidencia);
+    final resultados = await incidenciaPermisoDetalleRepository.obtenerIncidenciaPermiso(idIncidencia);
 
-      state = state.copyWith(
-        isLoading: false,
-        incidenciaPermisoDetalle: incidenciaPermisoDetalle,
-      );
-    } catch (e, stack) {
-      log.logger.severe('Error al cargar el registro', e, stack);
-
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: 'No se pudo cargar el registro',
-      );
-      rethrow;
+    switch(resultados) 
+    {
+      case Success():
+        state = state.copyWith(isLoading: false, incidenciaPermisoDetalle: resultados.data);
+      case Error():
+        log.logger.warning(resultados.customError.message);
+        state = state.copyWith(isLoading: false, errorMessage: resultados.customError.message);
     }
   }
 
   Future<void> actualizarIncidenciaPermiso(int idIncidencia, Map<String, dynamic> incidencia) async 
   {
-    state = state.copyWith(isLoading: true, errorMessage: null);
-    try {
-      final incidenciaPermisoDetalle = await incidenciaPermisoDetalleRepository.actualizarIncidenciaPermiso(idIncidencia, incidencia);
+    state = state.copyWith(isLoading: true, clearError: true);
 
-      state = state.copyWith(
-        isLoading: false,
-        incidenciaPermisoDetalle: incidenciaPermisoDetalle,
-      );
-    } catch (e) {
-      log.logger.warning(e);
-      final mensajeError = e.toString();
-      state = state.copyWith(isLoading: false, errorMessage: mensajeError);
-      rethrow;
+    final resultados = await incidenciaPermisoDetalleRepository.actualizarIncidenciaPermiso(idIncidencia, incidencia);
+    
+    switch(resultados) 
+    {
+      case Success():
+        state = state.copyWith(isLoading: false, incidenciaPermisoDetalle: resultados.data);
+      case Error():
+        log.logger.warning(resultados.customError.message);
+        state = state.copyWith(isLoading: false, errorMessage: resultados.customError.message);
     }
   }
 }
@@ -76,9 +68,10 @@ class IncidenciaPermisoDetalleState
     bool? isLoading,
     IncidenciaPermisoDetalle? incidenciaPermisoDetalle,
     String? errorMessage,
+    bool clearError = false,
   }) => IncidenciaPermisoDetalleState(
     isLoading: isLoading ?? this.isLoading,
     incidenciaPermisoDetalle: incidenciaPermisoDetalle ?? this.incidenciaPermisoDetalle,
-    errorMessage: errorMessage ?? this.errorMessage,
+    errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
   );
 }

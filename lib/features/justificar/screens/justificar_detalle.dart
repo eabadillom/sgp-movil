@@ -51,7 +51,7 @@ class _JusitificarDetalleState extends ConsumerState<JusitificarDetalle>
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
-    if (registroState.errorMessage != null)
+    if (registroState.errorMessage != null && registroState.registroDetalle == null)
     {
       return Scaffold(
         appBar: AppBar(
@@ -77,11 +77,17 @@ class _JusitificarDetalleState extends ConsumerState<JusitificarDetalle>
                   color: Theme.of(context).colorScheme.error,
                 ),
                 const SizedBox(height: 12),
-                const Text(
-                  'No se pudo cargar el detalle.',
+                Text(
+                  registroState.errorMessage!,
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  onPressed: () => ref.read(justificarDetalleProvider.notifier).cargarRegistro(idRegistro),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Reintentar'),
+                ),
+                const SizedBox(height: 8),
                 OutlinedButton.icon(
                   onPressed: () => context.pop(),
                   icon: const Icon(Icons.arrow_back_rounded),
@@ -129,12 +135,7 @@ class _JusitificarDetalleState extends ConsumerState<JusitificarDetalle>
         ),
       ),
       body: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          16,
-          16,
-          16,
-          MediaQuery.of(context).viewPadding.bottom + 32,
-        ),
+        padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(context).viewPadding.bottom + 32),
         child: Card(
           elevation: 2,
           color: colors.surfaceContainerLow,
@@ -205,7 +206,7 @@ class _JusitificarDetalleState extends ConsumerState<JusitificarDetalle>
                             await Future.delayed(const Duration(seconds: 2));
 
                             if (!context.mounted) return;
-                            context.pop(false);
+                            context.pop(true);
                           },
                           );
                         },

@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sgp_movil/conf/config.dart';
-import 'package:sgp_movil/features/incapacidades/domain/domain.dart';
-import 'package:sgp_movil/features/incapacidades/presentacion/providers/incapacidad_repository_provider.dart';
+import 'package:sgp_movil/features/incapacidades/incapacidades.dart';
 
 final incapacidadNotifierProvider = StateNotifierProvider.autoDispose<IncapacidadNotifier, IncapacidadState>((ref)
 {
@@ -19,11 +18,19 @@ class IncapacidadNotifier extends StateNotifier<IncapacidadState>
 
   Future<void> obtenerRegistros(DateTime fechaIni, DateTime fechaFin) async
   {
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    state = state.copyWith(isLoading: true, clearError: true);
     
-    final registrosIncapacidades = await incapacidadRepository.getListIncapacidades(FormatUtil.dateFormated(fechaIni), FormatUtil.dateFormated(fechaFin));
+    final resultados = await incapacidadRepository.getListIncapacidades(FormatUtil.dateFormated(fechaIni), FormatUtil.dateFormated(fechaFin));
 
-    state = state.copyWith(isLoading: false, incapacidades: registrosIncapacidades);
+
+    switch(resultados) 
+    {
+      case Success():
+        state = state.copyWith(isLoading: false, incapacidades: resultados.data);
+      case Error():
+        log.logger.warning(resultados.customError.message);
+        state = state.copyWith(isLoading: false, errorMessage: resultados.customError.message);
+    }
   }
 
   void setBusqueda(String value) 
@@ -68,11 +75,12 @@ class IncapacidadState
     bool? isLoading,
     List<Incapacidad>? incapacidades,
     String? errorMessage,
+    bool clearError = false,
     String? busqueda,
   }) => IncapacidadState(
     isLoading: isLoading ?? this.isLoading,
     incapacidades: incapacidades ?? this.incapacidades,
-    errorMessage: errorMessage ?? this.errorMessage,
+    errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
     busqueda: busqueda ?? this.busqueda,
   );
 

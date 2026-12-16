@@ -1,11 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sgp_movil/conf/loggers/logger_singleton.dart';
-import 'package:sgp_movil/features/comprar/providers/incidencia_repository_provider.dart';
-import 'package:sgp_movil/features/comprar/providers/solicitud_repository_provider.dart';
-import 'package:sgp_movil/features/incidencias/domain/respositories/incidencia_repository.dart';
-import 'package:sgp_movil/features/solicitudes/domain/entities/solicitudarticulo.dart';
-import 'package:sgp_movil/features/solicitudes/domain/entities/solicitudprenda.dart';
-import 'package:sgp_movil/features/solicitudes/domain/repositories/solicitud_repository.dart';
+import 'package:sgp_movil/conf/config.dart';
+import 'package:sgp_movil/features/comprar/comprar.dart';
+import 'package:sgp_movil/features/incidencias/incidencias.dart';
+import 'package:sgp_movil/features/solicitudes/solicitudes.dart';
 
 final solicitudNotifierProvider = StateNotifierProvider.autoDispose<DetalleSolicitudNotifier, DetalleSolicitudState>((ref) 
 {
@@ -27,26 +24,24 @@ class DetalleSolicitudNotifier extends StateNotifier<DetalleSolicitudState>
   {
     state = state.copyWith(isLoading: true, errorMessage: null);
 
-    try {
-      final solicitudDetalle = await solicitudRepository.obtenerSolicitud(tipo, id);
+    final resultados = await solicitudRepository.obtenerSolicitud(tipo, id);
+    
+    switch(resultados) {
+      case Success():
+        SolicitudDetalle solicitud;
 
-      SolicitudDetalle solicitud;
+        if (tipo == "A") {
+          solicitud = SolicitudArticuloDetalle(resultados.data as SolicitudArticulo);
+        } else if (tipo == "PR") {
+          solicitud = SolicitudPrendaDetalle(resultados.data as SolicitudPrenda);
+        } else {
+          throw Exception("Tipo de solicitud no reconocido.");
+        }
 
-      if (tipo == "A") {
-        solicitud = SolicitudArticuloDetalle(solicitudDetalle as SolicitudArticulo);
-      } else if (tipo == "PR") {
-        solicitud = SolicitudPrendaDetalle(solicitudDetalle as SolicitudPrenda);
-      } else {
-        throw Exception("Tipo de solicitud no reconocido.");
-      }
-
-      state = state.copyWith(isLoading: false, solicitud: solicitud);
-    } catch (e) {
-      final mensaje = e.toString().replaceFirst('Exception: ', '');
-
-      log.logger.warning('Error al obtener solicitud: $mensaje');
-
-      state = state.copyWith(isLoading: false, errorMessage: mensaje);
+        state = state.copyWith(isLoading: false, solicitud: solicitud);
+      case Error():
+        log.logger.warning(resultados.customError.message);
+        state = state.copyWith(isLoading: false, errorMessage: resultados.customError.message);
     }
   }
 
@@ -54,24 +49,22 @@ class DetalleSolicitudNotifier extends StateNotifier<DetalleSolicitudState>
   {
     state = state.copyWith(isLoading: true, errorMessage: null);
 
-    try {
-      String numero = numeroRevisor;
+    final Map<String, dynamic> incidencia = {
+      'codigoEstadoIncidencia': codigoEstadoIncidencia,
+      'numeroRevisor': numeroRevisor,
+      if (motivoRechazo != null && motivoRechazo.isNotEmpty)
+        'motivoRechazo': motivoRechazo,
+    };
 
-      final Map<String, dynamic> incidencia = {
-        'codigoEstadoIncidencia': codigoEstadoIncidencia,
-        'numeroRevisor': numero,
-        if (motivoRechazo != null && motivoRechazo.isNotEmpty)
-          'motivoRechazo': motivoRechazo,
-      };
+    final resultados = await incidenciaRepository.actualizarIncidencia('solicitudes', id, incidencia);
 
-      await incidenciaRepository.actualizarIncidencia('solicitudes', id, incidencia);
-
-      state = state.copyWith(isLoading: false);
-    } catch (e) {
-      final mensaje = e.toString().replaceFirst('Exception: ', '');
-
-      log.logger.warning('Error al actualizar solicitud: $mensaje');
-      state = state.copyWith(isLoading: false, errorMessage: mensaje);
+    switch(resultados) 
+    {
+      case Success():
+        state = state.copyWith(isLoading: false);
+      case Error():
+        log.logger.warning(resultados.customError.message);
+        state = state.copyWith(isLoading: false, errorMessage: resultados.customError.message);
     }
   }
 }

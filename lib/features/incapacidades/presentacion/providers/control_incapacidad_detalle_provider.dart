@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sgp_movil/conf/loggers/logger_singleton.dart';
-import 'package:sgp_movil/features/incapacidades/domain/domain.dart';
-import 'package:sgp_movil/features/incapacidades/presentacion/providers/incapacidad_repository_provider.dart';
+import 'package:sgp_movil/conf/config.dart';
+import 'package:sgp_movil/features/incapacidades/incapacidades.dart';
 
 final controlIncapacidadProvider = StateNotifierProvider<ControlIncapacidadDetalleNotifier, ControlIncapacidadDetalleState> ((ref)
 {
@@ -19,23 +18,17 @@ class ControlIncapacidadDetalleNotifier extends StateNotifier<ControlIncapacidad
 
   Future<void> obtenerControlIncapacidad() async
   {
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    state = state.copyWith(isLoading: true, clearError: true);
 
-    try {
-      final controlIncapacidad = await incapacidadDetalleRepository.getControlIncapacidad();
+    final resultados = await incapacidadDetalleRepository.getControlIncapacidad();
 
-      state = state.copyWith(
-        isLoading: false,
-        controlIncapacidad: controlIncapacidad,
-      );
-
-    }catch (e, stack) {
-      log.logger.severe('Error al cargar el registro', e, stack);
-
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: 'No se pudo cargar el registro',
-      );
+    switch(resultados) 
+    {
+      case Success():
+        state = state.copyWith(isLoading: false, controlIncapacidad: resultados.data);
+      case Error():
+        log.logger.warning(resultados.customError.message);
+        state = state.copyWith(isLoading: false, errorMessage: resultados.customError.message);
     }
   }
 
@@ -59,9 +52,10 @@ class ControlIncapacidadDetalleState
     bool? isLoading,
     List<ControlIncapacidad>? controlIncapacidad,
     String? errorMessage,
+    bool clearError = false,
   }) => ControlIncapacidadDetalleState(
     isLoading: isLoading ?? this.isLoading,
     controlIncapacidad: controlIncapacidad ?? this.controlIncapacidad,
-    errorMessage: errorMessage ?? this.errorMessage,
+    errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
   );
 }

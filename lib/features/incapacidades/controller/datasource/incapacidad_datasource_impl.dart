@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:sgp_movil/conf/config.dart';
 import 'package:sgp_movil/features/incapacidades/controller/controller.dart';
 import 'package:sgp_movil/features/incapacidades/domain/domain.dart';
@@ -19,9 +20,9 @@ class IncapacidadDatasourceImpl extends IncapacidadDatasource
       String fechaI = FormatUtil.stringToISO(fechaInicial);
       String fechaF = FormatUtil.stringToISO(fechaFinal);
       String contexto = Environment.obtenerUrlPorNombre('Movil'); 
-      String url =  '$contexto/incapacidades/$fechaI/$fechaF';
+      String url =  '$contexto/incapacidades';
 
-      final response = await httpService.dio.get<List>(url);
+      final response = await httpService.dio.get<List>(url, queryParameters: {'fechaIni': fechaI, 'fechaFin': fechaF});
 
       final List<Incapacidad> incapacidades = [];
 
@@ -30,9 +31,27 @@ class IncapacidadDatasourceImpl extends IncapacidadDatasource
       }
 
       return incapacidades;
-    } catch (e) {
-      log.logger.warning(e.toString());
-      throw Exception("Hubo algun problema al obtener la informacion");
+    } on DioException catch (e) {
+      log.logger.warning('Error al obtener el listado de empresas (${e.response?.statusCode}): ${e.response?.data ?? e.message}');
+      final statusCode = e.response?.statusCode;
+
+      switch (e.type) 
+      {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          throw ConnectionTimeoutException();
+        case DioExceptionType.badResponse:
+          final mensaje = e.response?.data?['message'] ?? 'Hubo algún problema al obtener la información. Contacte con el administrador de sistemas.';
+          log.logger.warning('Error $statusCode: $mensaje');
+        throw SGPMovilException(mensaje);
+        case DioExceptionType.cancel:
+          throw SGPMovilException('La petición fue cancelada');
+        case DioExceptionType.connectionError:
+          throw NetworkException();
+        default:
+          throw ServerException();
+      }
     }
   }
 

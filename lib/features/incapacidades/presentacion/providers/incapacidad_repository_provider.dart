@@ -1,8 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sgp_movil/features/incapacidades/controller/controller.dart';
-import 'package:sgp_movil/features/incapacidades/domain/repositories/incapacidad_detalle_repository.dart';
-import 'package:sgp_movil/features/incapacidades/domain/repositories/incapacidad_repository.dart';
-import 'package:sgp_movil/features/login/presentation/providers/login_provider.dart';
+import 'package:sgp_movil/features/incapacidades/incapacidades.dart';
+import 'package:sgp_movil/features/login/login.dart';
 
 final incapacidadRepositoryProvider = Provider<IncapacidadRepository> ((ref)
 {

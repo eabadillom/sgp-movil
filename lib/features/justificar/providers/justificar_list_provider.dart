@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sgp_movil/conf/loggers/logger_singleton.dart';
-import 'package:sgp_movil/conf/util/format_util.dart';
+import 'package:sgp_movil/conf/config.dart';
 import 'package:sgp_movil/features/justificar/providers/justificar_repository_provider.dart';
 import 'package:sgp_movil/features/registro/domain/entities/registro.dart';
 import 'package:sgp_movil/features/registro/domain/repositories/registro_repository.dart';
@@ -21,10 +20,18 @@ class JustificarNotifier extends StateNotifier<JustificarState>
 
   Future<void> cargarRegistros(DateTime fechaIni, DateTime fechaFin, String codigo) async 
   {
-    state = state.copyWith(isLoading: true, errorMessage: null);
-    final registros = await registroRepository.getRegistro(FormatUtil.dateFormated(fechaIni), FormatUtil.dateFormated(fechaFin), codigo);
+    state = state.copyWith(isLoading: true, clearError: true);
+    
+    final resultados = await registroRepository.getRegistro(FormatUtil.dateFormated(fechaIni), FormatUtil.dateFormated(fechaFin), codigo);
 
-    state = state.copyWith(isLoading: false, registros: registros);
+    switch(resultados) 
+    {
+      case Success():
+        state = state.copyWith(isLoading: false, registros: resultados.data);
+      case Error():
+        log.logger.warning(resultados.customError.message);
+        state = state.copyWith(isLoading: false, errorMessage: resultados.customError.message);
+    }
   }
 
   void setBusqueda(String value) 
@@ -70,11 +77,12 @@ class JustificarState
     bool? isLoading,
     List<Registro>? registros,
     String? errorMessage,
+    bool clearError = false,
     String? busqueda,
   })  => JustificarState(
     isLoading: isLoading ?? this.isLoading,
     registros: registros ?? this.registros,
-    errorMessage: errorMessage ?? this.errorMessage,
+    errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
     busqueda: busqueda ?? this.busqueda,
   );
 }
