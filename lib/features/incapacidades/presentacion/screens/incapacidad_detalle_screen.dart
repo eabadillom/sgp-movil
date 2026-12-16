@@ -2,24 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sgp_movil/features/dashboard/presentation/providers/usuario_detalle_provider.dart';
-import 'package:sgp_movil/features/incapacidades/controller/controller.dart';
-import 'package:sgp_movil/features/incapacidades/domain/entities/incapacidad_detalle.dart'
-    as incapacidad_model;
-import 'package:sgp_movil/features/incapacidades/presentacion/providers/incapacidad_detalle_provider.dart';
+import 'package:sgp_movil/features/incapacidades/incapacidades.dart';
 import 'package:sgp_movil/features/justificar/widgets/etiqueta_registro_widget.dart';
-import 'package:sgp_movil/features/shared/widgets/widgets.dart';
+import 'package:sgp_movil/features/shared/shared.dart';
 
-class IncapacidadDetalle extends ConsumerStatefulWidget 
+class IncapacidadDetalleScreen extends ConsumerStatefulWidget 
 {
   final int id;
 
-  const IncapacidadDetalle({super.key, required this.id});
+  const IncapacidadDetalleScreen({super.key, required this.id});
 
   @override
-  ConsumerState<IncapacidadDetalle> createState() => _IncapacidadDetalleState();
+  ConsumerState<IncapacidadDetalleScreen> createState() => _IncapacidadDetalleState();
 }
 
-class _IncapacidadDetalleState extends ConsumerState<IncapacidadDetalle> 
+class _IncapacidadDetalleState extends ConsumerState<IncapacidadDetalleScreen> 
 {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   late final String titulo;
@@ -54,7 +51,7 @@ class _IncapacidadDetalleState extends ConsumerState<IncapacidadDetalle>
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
-    if (incapacidadState.errorMessage != null) 
+    if (incapacidadState.errorMessage != null && detalleIncapacidad == null)
     {
       return Scaffold(
         appBar: AppBar(title: Text(titulo)),
@@ -72,11 +69,17 @@ class _IncapacidadDetalleState extends ConsumerState<IncapacidadDetalle>
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'No se pudo cargar el detalle de la incapacidad.',
+                  incapacidadState.errorMessage!,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyLarge,
                 ),
                 const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  onPressed: () => ref.read(incapacidadDetalleProvider.notifier).obtenerIncapacidad(idIncapacidad),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Reintentar'),
+                ),
+                const SizedBox(height: 8),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     backgroundColor: Colors.grey.shade600,
@@ -211,7 +214,7 @@ class _IncapacidadDetalleState extends ConsumerState<IncapacidadDetalle>
     );
   }
 
-  Future<void> _cancelarIncapacidad(BuildContext context, String numeroUsuario, incapacidad_model.IncapacidadDetalle detalleIncapacidad) async 
+  Future<void> _cancelarIncapacidad(BuildContext context, String numeroUsuario, IncapacidadDetalle detalleIncapacidad) async 
   {
     final confirmar = await mostrarConfirmacion(context);
     if (confirmar != true || !context.mounted) return;
@@ -220,6 +223,12 @@ class _IncapacidadDetalleState extends ConsumerState<IncapacidadDetalle>
       await ref.read(incapacidadDetalleProvider.notifier).cancelarIncapacidad(numeroUsuario, IncapacidadDetalleMapper.toJson(detalleIncapacidad));
 
       if (!context.mounted) return;
+
+      final errorMessage = ref.read(incapacidadDetalleProvider).errorMessage;
+      if (errorMessage != null) {
+        await CustomSnackBarCentrado.mostrar(context, mensaje: errorMessage, tipo: SnackbarTipo.error);
+        return;
+      }
 
       await CustomSnackBarCentrado.mostrar(context, mensaje: 'Incapacidad actualizada', tipo: SnackbarTipo.success);
 

@@ -1,6 +1,7 @@
-import 'package:sgp_movil/features/empresas/domain/domain.dart';
+import 'package:sgp_movil/conf/config.dart';
+import 'package:sgp_movil/features/empresas/empresas.dart';
 
 abstract class EmpresasRepository 
 {
-  Future<List<Empresa>> obtenerEmpresas();
+  Future<Results<List<Empresa>>> obtenerEmpresas();
 }

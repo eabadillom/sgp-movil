@@ -19,23 +19,17 @@ class EmpleadoNotifier extends StateNotifier<EmpleadoState>
   
   Future<void> obtenerEmpleados() async
   {
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    state = state.copyWith(isLoading: true, clearError: true);
 
-    try {
-      final empleados = await empleadoRepository.getEmpleados();
+    final resultados = await empleadoRepository.getEmpleados();
 
-      state = state.copyWith(
-        isLoading: false,
-        empleados: empleados,
-      );
-
-    }catch (e, stack) {
-      log.logger.severe('Error al cargar el registro', e, stack);
-
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: 'No se pudo cargar el registro',
-      );
+    switch(resultados) 
+    {
+      case Success():
+        state = state.copyWith(isLoading: false, empleados: resultados.data);
+      case Error():
+        log.logger.warning(resultados.customError.message);
+        state = state.copyWith(isLoading: false, errorMessage: resultados.customError.message);
     }
   }
 }
@@ -58,9 +52,10 @@ class EmpleadoState
     bool? isLoading,
     List<Empleado>? empleados,
     String? errorMessage,
+    bool clearError = false,
   }) => EmpleadoState(
     isLoading: isLoading ?? this.isLoading,
     empleados: empleados ?? this.empleados,
-    errorMessage: errorMessage ?? this.errorMessage,
+    errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
   );
 }

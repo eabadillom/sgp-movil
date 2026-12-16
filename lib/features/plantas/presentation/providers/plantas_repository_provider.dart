@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sgp_movil/features/login/presentation/providers/provider.dart';
-import 'package:sgp_movil/features/plantas/controller/controller.dart';
-import 'package:sgp_movil/features/plantas/domain/domain.dart';
+import 'package:sgp_movil/features/plantas/plantas.dart';
 
 final plantasRepositoryProvider = Provider<PlantasRepository>((ref) 
 {

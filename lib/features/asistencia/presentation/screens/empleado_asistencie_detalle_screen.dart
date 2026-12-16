@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:sgp_movil/features/asistencia/domain/domain.dart';
-import 'package:sgp_movil/features/asistencia/presentation/providers/providers.dart';
+import 'package:sgp_movil/features/asistencia/asistencia.dart';
 
 class EmpleadoAsistencieDetalleScreen extends ConsumerStatefulWidget 
 {

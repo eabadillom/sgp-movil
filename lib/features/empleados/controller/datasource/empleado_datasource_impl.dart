@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:sgp_movil/conf/config.dart';
 import 'package:sgp_movil/features/empleados/controller/controller.dart';
 import 'package:sgp_movil/features/empleados/domain/domain.dart';
@@ -29,9 +30,27 @@ class EmpleadoDatasourceImpl extends EmpleadoDatasource
       }
 
       return empleados;
-    } catch (e) {
-      log.logger.warning(e.toString());
-      throw Exception("Hubo algun problema al obtener la informacion");
+    } on DioException catch (e) {
+      log.logger.warning('Error al obtener la lista de empleados (${e.response?.statusCode}): ${e.response?.data ?? e.message}');
+      final statusCode = e.response?.statusCode;
+
+      switch (e.type) 
+      {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          throw ConnectionTimeoutException();
+        case DioExceptionType.badResponse:
+          final mensaje = e.response?.data?['message'] ?? 'Hubo algún problema al obtener la información. Contacte con el administrador de sistemas.';
+          log.logger.warning('Error $statusCode: $mensaje');
+        throw SGPMovilException(mensaje);
+        case DioExceptionType.cancel:
+          throw SGPMovilException('La petición fue cancelada');
+        case DioExceptionType.connectionError:
+          throw NetworkException();
+        default:
+          throw ServerException();
+      }
     }
   }
 
@@ -47,9 +66,27 @@ class EmpleadoDatasourceImpl extends EmpleadoDatasource
       final response = await httpService.dio.get(url);
 
       return EmpleadoDetalleMapper.detalleFromJson(response.data);
-    } catch (e) {
-      log.logger.warning(e.toString());
-      throw Exception("Hubo algun problema al obtener la informacion");
+    } on DioException catch (e) {
+      log.logger.warning('Error al obtener al empleado (${e.response?.statusCode}): ${e.response?.data ?? e.message}');
+      final statusCode = e.response?.statusCode;
+
+      switch (e.type) 
+      {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          throw ConnectionTimeoutException();
+        case DioExceptionType.badResponse:
+          final mensaje = e.response?.data?['message'] ?? 'Hubo algún problema al obtener la información. Contacte con el administrador de sistemas.';
+          log.logger.warning('Error $statusCode: $mensaje');
+        throw SGPMovilException(mensaje);
+        case DioExceptionType.cancel:
+          throw SGPMovilException('La petición fue cancelada');
+        case DioExceptionType.connectionError:
+          throw NetworkException();
+        default:
+          throw ServerException();
+      }
     }
   }
 

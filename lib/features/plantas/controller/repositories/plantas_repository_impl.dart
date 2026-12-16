@@ -1,4 +1,5 @@
-import 'package:sgp_movil/features/plantas/domain/domain.dart';
+import 'package:sgp_movil/conf/config.dart';
+import 'package:sgp_movil/features/plantas/plantas.dart';
 
 class PlantasRepositoryImpl extends PlantasRepository
 {
@@ -7,9 +8,16 @@ class PlantasRepositoryImpl extends PlantasRepository
   PlantasRepositoryImpl(this.datasource);
 
   @override
-  Future<List<Planta>> obtenerPlantas() 
+  Future<Results<List<Planta>>> obtenerPlantas() async
   {
-    return datasource.obtenerPlantas();
+    try {
+      final resultado = await datasource.obtenerPlantas();
+      return Success(resultado);
+    } on CustomException catch (e) {
+      return Error(ErrorMapper.mapException(e));
+    } catch (_) {
+      return const Error(UnknownError());
+    }
   }
 
 }

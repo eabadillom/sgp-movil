@@ -1,8 +1,7 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sgp_movil/conf/loggers/logger_singleton.dart';
+import 'package:sgp_movil/conf/config.dart';
 import 'package:sgp_movil/features/dashboard/presentation/providers/usuario_detalle_provider.dart';
 import 'package:sgp_movil/features/empleados/empleados.dart';
 import 'package:sgp_movil/features/login/domain/domain.dart';
@@ -28,102 +27,156 @@ class LoginNotifier extends StateNotifier<LoginState>
 
   Future<void> loginUser(String numeroEmpleado, String nombre, String contrasenia) async 
   {
-    state = state.copyWith(errorMessage: '');
     await Future.delayed(const Duration(milliseconds: 500));
     log.setupLoggin();
 
-    try 
+    log.logger.info('Inicio Sesion');
+    final Usuario usuario = Usuario(numeroEmpleado: numeroEmpleado, nombre: nombre, contrasenia: contrasenia);
+    
+    final resultado = await loginRepository.login(usuario.numeroEmpleado, usuario.nombre, usuario.contrasenia);
+    
+    switch (resultado) 
     {
-      log.logger.info('Inicio Sesion');
-      final Usuario usuario = Usuario(numeroEmpleado: numeroEmpleado, nombre: nombre, contrasenia: contrasenia);
-      final LoginUsuario loginUsuario = await loginRepository.login(usuario.numeroEmpleado, usuario.nombre, usuario.contrasenia);
-      final Token token = Token(accessToken: loginUsuario.accessToken, refreshToken: loginUsuario.refreshToken);
-      final UsuarioDetalle usuarioDetalle = UsuarioDetalle(numeroUsuario: loginUsuario.numeroUsuario, nombreUsuario: loginUsuario.nombreUsuario, primerApUsuario: loginUsuario.primerApUsuario, segundoApUsuario: loginUsuario.segundoApUsuario, puesto: loginUsuario.puesto);
-      ref.read(usuarioDetalleProvider.notifier).setUsuarioDetalle(usuarioDetalle);
-      await _setLoggedUser(token, usuario);
-    } on CustomError catch (e) 
-    {
-      log.logger.severe(e.message);
-      await logout(e.message);
-    } catch (e) 
-    {
-      String errorMessage = 'Error, contacte a su administrador de sistemas';
-      if (e is SocketException) {
-        log.logger.warning('Socket exception: ${e.toString()}');
-        errorMessage = 'No hay conexión a internet';
-      } else if (e is TimeoutException) {
-        log.logger.warning('Timeout exception: ${e.toString()}');
-        errorMessage = 'No hay conexión a internet';
-      } else if (e is ConnectionTimeout) {
-        log.logger.warning('Connection exception: ${e.toString()}');
-        errorMessage = 'No hay conexión a internet';
-      } else if (e is Exception) {
-        log.logger.warning('Exception: $e');
-      }
-      log.logger.severe('Error: ${e.toString()}');
-      await logout(errorMessage);
+      case Success():
+        final LoginUsuario loginUsuario = resultado.data;
+        final Token token = Token(accessToken: loginUsuario.accessToken, refreshToken: loginUsuario.refreshToken);
+        final UsuarioDetalle usuarioDetalle = UsuarioDetalle(numeroUsuario: loginUsuario.numeroUsuario, nombreUsuario: loginUsuario.nombreUsuario, primerApUsuario: loginUsuario.primerApUsuario, segundoApUsuario: loginUsuario.segundoApUsuario, puesto: loginUsuario.puesto);
+        ref.read(usuarioDetalleProvider.notifier).setUsuarioDetalle(usuarioDetalle);
+        _setLoggedUser(token, usuario);
+      case Error():
+        log.logger.warning('Error: ${resultado.customError.message}');
+        state = state.copyWith(
+          loginStatus: LoginStatus.notAuthenticated,
+          usuario: null,
+          token: null,
+          errorMessage: resultado.customError.message,
+        );
     }
+    
   }
 
   Future<void> checkLoginStatus() async 
   {
     log.setupLoggin();
-    log.logger.info('Validando estatus');
+    log.logger.info('Validando estatus de sesión');
+
     try 
     {
       final data = await obtenerDatosUsuario();
 
-      if (data.hayTokens && !data.faltaInfo) {
-        log.logger.info('Tokens válidos, re-autenticando usuario.');
-        final usuario = Usuario(numeroEmpleado: data.numeroEmpleado!, nombre: data.nombre!, contrasenia: data.contrasenia!);
-        final status = await loginRepository.checkTokenStatus(data.accessToken!);
-        if(status == 200) 
+      /*No existe información suficiente del usuario.*/
+      if (data.faltaInfo && !data.hayTokens) 
+      {
+        log.logger.info('No hay información suficiente del usuario');
+        await logout();
+        return;
+      }
+
+      final Usuario usuario = Usuario(numeroEmpleado: data.numeroEmpleado!, nombre: data.nombre!, contrasenia: data.contrasenia!);
+      
+      /*Si existe un token almacenado, primero lo validamos.*/ 
+      if (data.hayTokens) 
+      {
+        log.logger.info('Existe token almacenado. Validando token...');
+        final statusToken = await loginRepository.checkTokenStatus(data.accessToken!);
+
+        switch (statusToken) 
         {
-          EmpleadoDatasourceImpl empleadoDetalleImpl = EmpleadoDatasourceImpl(accessToken: data.accessToken!);
-          EmpleadoDetalle empleadoDetalle = await empleadoDetalleImpl.getEmpleado(data.numeroEmpleado!);
-          final tokenObj = Token(accessToken: data.accessToken!, refreshToken: data.refreshToken!);
-          LoginUsuario loginUsuario = LoginUsuario(numeroUsuario: empleadoDetalle.numero, nombreUsuario: empleadoDetalle.nombre, 
-            primerApUsuario: empleadoDetalle.primerApellido, segundoApUsuario: empleadoDetalle.segundoApellido,
-            puesto: empleadoDetalle.puesto, accessToken: tokenObj.accessToken, refreshToken: tokenObj.refreshToken);
-          
-          _configurarDetalleUsuario(loginUsuario);
-          _setLoggedUser(tokenObj, usuario);
-        } else {
-          log.logger.warning('Token inválido o expirado'); 
-          log.logger.info('Se realizará un nuevo login para obtener tokens.');
+          case Success():
+            /*Token válido.*/
+            log.logger.info('Token válido. Reutilizando sesión existente.'); 
+
+            final Token tokenExistente = Token(accessToken: data.accessToken!, refreshToken: data.refreshToken!);
+            EmpleadoDatasourceImpl empleadoDetalleImpl = EmpleadoDatasourceImpl(accessToken: data.accessToken!);
+            final resultadoUsuario = await empleadoDetalleImpl.getEmpleado(data.numeroEmpleado!);
+            
+            switch (resultadoUsuario)
+            {
+              case Success(:final data):
+                log.logger.info('Usuario encontrado, asignando al sistema.');
+
+                ref.read(usuarioDetalleProvider.notifier).setUsuarioDetalle(data);
+
+                state = state.copyWith( 
+                  usuario: usuario, 
+                  token: tokenExistente, 
+                  loginStatus: LoginStatus.authenticated, 
+                  errorMessage: '' 
+                );
+                
+                return;
+              case Error(:final customError):
+                log.logger.warning('No se pudieron obtener los detalles del usuario: ${customError.message}');
+                state = state.copyWith( 
+                  token: tokenExistente, 
+                  loginStatus: LoginStatus.notAuthenticated, 
+                  errorMessage: 'Usuario no encontrado',
+                  clearUsuario: true,
+                  clearToken: true, 
+                );
+                return;
+            }
+          case Error(:final customError): 
+            /*Token inválido-expirado.*/
+            log.logger.warning('Token inválido o expirado: ${customError.message}'); 
+            log.logger.info('Se realizará un nuevo login para obtener tokens.');
         }
+      } 
+      /*No hay token o el token existente ya no es válido.*/
+      log.logger.info('Realizando login para obtener una nueva sesión.'); 
+      final resultado = await loginRepository.login(usuario.numeroEmpleado, usuario.nombre, usuario.contrasenia);
+      
+      switch (resultado) 
+      {
+        case Success(:final data): 
+          /*Guardamos los nuevos tokens.*/
+          log.logger.info('Login exitoso. Configurando nueva sesión.'); 
+          await _nuevaSesion(usuario: usuario, loginUsuario: data); 
+          
+          return;
+        case Error(:final customError):
+          /*Error durante el login.*/
+          log.logger.severe('Error durante la autenticación: ${customError.message}');
+          final msg = customError.message.toLowerCase(); 
+          
+          final esErrorDeRed = msg.contains('socketexception') || 
+              msg.contains('connection refused') || 
+              msg.contains('network') || 
+              msg.contains('no disponible') || 
+              msg.contains('timeout');
+          
+          if (esErrorDeRed && data.hayTokens && data.accessToken != null && data.refreshToken != null) 
+          { 
+            log.logger.info('Sin conexión a internet. Conservando sesión almacenada.'); 
+            final Token tokenExistente = Token(accessToken: data.accessToken!, refreshToken: data.refreshToken!); 
+            
+            state = state.copyWith(
+              usuario: usuario, 
+              token: tokenExistente, 
+              loginStatus: LoginStatus.notAuthenticated, 
+              errorMessage: 'No hay conexión a internet, vuelva a intentar más tarde.'
+            );
+            
+            return; 
+          } 
+          
+          /*Si el login falló por credenciales u otro error no recuperable. */ 
+          await logout(customError.message); 
+          return;
       }
+    } catch (e, stackTrace) 
+    { 
+      log.logger.severe('Error inesperado al validar la sesión: $e'); 
+      log.logger.severe(stackTrace.toString());
 
-      if(!data.hayTokens && !data.faltaInfo) {
-        log.logger.info('Tokens inválidos o no existen, realizando nuevo login.');
-        final usuario = Usuario(numeroEmpleado: data.numeroEmpleado!, nombre: data.nombre!, contrasenia: data.contrasenia!);
-        await _nuevaSesion(usuario);
-      }
-
-      if(!data.hayTokens && data.faltaInfo){
-        log.logger.info('No hay tokens ni usuario');
-        return logout();
-      }
-
-    } on CustomError catch (e) {
-      log.logger.warning('Error al validar la sesión: ${e.message}');
-      await logout(e.message);
-    } on SocketException catch (e) {
-      log.logger.warning('Error de conexión a internet: ${e.toString()}');
-      await logout('No hay conexión a internet');
-    } on TimeoutException catch (e) {
-      log.logger.warning('Error de tiempo de espera: ${e.toString()}');
-      await logout('No hay conexión a internet');
-    } catch (e) {
-      log.logger.severe('Error inesperado: $e');
-      await logout('Error: contacte a su administrador de sistemas');
+      await logout('Ocurrió un error al validar la sesión.'); 
     }
+    
   }
 
-  Future<void> _nuevaSesion(Usuario usuario) async 
+  Future<void> _nuevaSesion({required Usuario usuario, required LoginUsuario loginUsuario}) async 
   {
-    final loginUsuario = await loginRepository.login(usuario.numeroEmpleado, usuario.nombre, usuario.contrasenia);
-    final token = Token(accessToken: loginUsuario.accessToken, refreshToken: loginUsuario.refreshToken);
+    final Token token = Token(accessToken: loginUsuario.accessToken, refreshToken: loginUsuario.refreshToken);
 
     await _configurarDetalleUsuario(loginUsuario);
     _setLoggedUser(token, usuario);
@@ -136,12 +189,13 @@ class LoginNotifier extends StateNotifier<LoginState>
       nombreUsuario: loginUsuario.nombreUsuario,
       primerApUsuario: loginUsuario.primerApUsuario,
       segundoApUsuario: loginUsuario.segundoApUsuario,
-      puesto: loginUsuario.puesto,
+      puesto: loginUsuario.puesto
     );
+
     ref.read(usuarioDetalleProvider.notifier).setUsuarioDetalle(usuarioDetalle);
   }
 
-  Future<void> _setLoggedUser(Token token, Usuario usuario) async 
+  void _setLoggedUser(Token token, Usuario usuario) async
   {
     log.setupLoggin();
     await storage.write(key: 'token', value: token.accessToken);
@@ -155,12 +209,13 @@ class LoginNotifier extends StateNotifier<LoginState>
       usuario: usuario,
       token: token,
       loginStatus: LoginStatus.authenticated,
-      errorMessage: '',
+      errorMessage: ''
     );
   }
 
   Future<void> logout([String? errorMessage]) async 
   {
+    log.logger.info('Cerrando sesión.');
     await storage.delete(key: 'token');
     await storage.delete(key: 'tokenRe');
     await storage.delete(key: 'numeroEmpleado');
@@ -169,60 +224,69 @@ class LoginNotifier extends StateNotifier<LoginState>
 
     state = state.copyWith(
       loginStatus: LoginStatus.notAuthenticated,
-      clearUsuario: true,
+      usuario: null,
+      token: null,
+      errorMessage: errorMessage,
+      clearUsuario: true, 
       clearToken: true,
-      errorMessage: errorMessage ?? '',
     );
   }
 
   Future<String> deshabilitar() async 
   {
     String mensaje = 'Sesión cerrada';
-    try 
+    final UserLogData data = await obtenerDatosUsuario();
+
+    if(data.faltaInfo || !data.hayTokens)
     {
-      final data = await obtenerDatosUsuario();
+      log.logger.warning('Error al obtener datos de la sesión');
+      return "Fallo al cerrar sesión";
+    }
 
-      if (data.faltaInfo || !data.hayTokens) {
-        log.logger.warning('Error al obtener datos de la sesión');
-        return "Fallo al cerrar sesión";
-      }
+    final resultado = await loginRepository.deshabilitar(data.accessToken!);
 
-      mensaje = await loginRepository.deshabilitar(data.accessToken!);
+    switch (resultado) 
+    {
+      case Success():
+        mensaje = resultado.data;
+        final Usuario usuario = Usuario(numeroEmpleado: data.numeroEmpleado!, nombre: data.nombre!, contrasenia: data.contrasenia!);
+        final Token token = Token(accessToken: data.accessToken!, refreshToken: data.refreshToken!);
+          
+        if (mensaje.contains('Problema de red')) 
+        {
+          log.logger.info('Red: $mensaje');
+          state = state.copyWith(
+            loginStatus: LoginStatus.authenticated,
+            token: token,
+            usuario: usuario,
+            errorMessage: mensaje,
+          );
+          return mensaje;
+        }
 
-      final Usuario usuario = Usuario(numeroEmpleado: data.numeroEmpleado!, nombre: data.nombre!, contrasenia: data.contrasenia!);
-      final Token token = Token(accessToken: data.accessToken!, refreshToken: data.refreshToken!);
+        logout();
+        return mensaje;
+      case Error():
+        final String accessToken = await storage.read(key: 'token') ?? '';
+        final String refreshToken = await storage.read(key: 'tokenRe') ?? '';
+        final String numeroEmpleado = await storage.read(key: 'numeroEmpleado') ?? '';
+        final String nombre = await storage.read(key: 'nombre') ?? '';
+        final String contrasenia = await storage.read(key: 'contrasenia') ?? '';
 
-      if (mensaje.contains('Problema de red')) 
-      {
-        log.logger.info('Red: $mensaje');
+        final Token token = Token(accessToken: accessToken, refreshToken: refreshToken);
+        final Usuario usuario = Usuario(numeroEmpleado: numeroEmpleado, nombre: nombre, contrasenia: contrasenia);
         state = state.copyWith(
           loginStatus: LoginStatus.authenticated,
           token: token,
           usuario: usuario,
-          errorMessage: mensaje,
+          errorMessage: 'Fallo al cerrar sesión',
         );
-        return mensaje;
-      }
 
-      await logout();
-
-      return mensaje;
-    } catch (e) 
-    {
-      final String accessToken = await storage.read(key: 'token') ?? '';
-      final String refreshToken = await storage.read(key: 'tokenRe') ?? '';
-
-      final Token token = Token(accessToken: accessToken, refreshToken: refreshToken);
-
-      state = state.copyWith(
-        loginStatus: LoginStatus.authenticated,
-        token: token,
-        errorMessage: 'Fallo al cerrar sesión',
-      );
-
-      return "Fallo al cerrar sesión";
+        return "Fallo al cerrar sesión";
     }
+
   }
+
 }
 
 enum LoginStatus {checking, authenticated, notAuthenticated}

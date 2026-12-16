@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sgp_movil/features/asistencia/controller/controller.dart';
-import 'package:sgp_movil/features/asistencia/domain/repositories/asistencia_repository.dart';
+import 'package:sgp_movil/features/asistencia/asistencia.dart';
 import 'package:sgp_movil/features/login/presentation/providers/provider.dart';
 
 final estatusRegistroRepositoryProvider = Provider<AsistenciaRepository>((ref)

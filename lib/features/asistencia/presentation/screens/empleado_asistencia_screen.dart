@@ -2,13 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:sgp_movil/features/asistencia/domain/domain.dart';
-import 'package:sgp_movil/features/asistencia/presentation/providers/providers.dart';
-import 'package:sgp_movil/features/asistencia/presentation/widgets/semana_corte.dart';
-import 'package:sgp_movil/features/empresas/domain/entities/empresa.dart';
-import 'package:sgp_movil/features/empresas/presentation/providers.dart';
-import 'package:sgp_movil/features/plantas/domain/entities/planta.dart';
-import 'package:sgp_movil/features/plantas/presentation/providers/providers.dart';
+import 'package:sgp_movil/features/asistencia/asistencia.dart';
+import 'package:sgp_movil/features/empresas/empresas.dart';
+import 'package:sgp_movil/features/plantas/plantas.dart';
 import 'package:sgp_movil/features/shared/shared.dart';
 
 class EmpleadoAsistenciaScreen extends ConsumerStatefulWidget 
@@ -152,7 +148,7 @@ class _EmpleadoAsistenciaState extends ConsumerState<EmpleadoAsistenciaScreen>
     } else if (empleados.isEmpty)
     {
       contenido = Align(
-        alignment: const Alignment(0, -0.25),
+        alignment: const Alignment(0, -0.25), 
         child: EstadoInicialBusqueda(
           icono: Icons.manage_search_rounded,
           titulo: _haBuscado ? 'Sin resultados' : 'Consulta de Asistencia',

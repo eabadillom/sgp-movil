@@ -2,20 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sgp_movil/conf/config.dart';
-import 'package:sgp_movil/features/asistencia/presentation/screens/empleado_asistencia_screen.dart';
-import 'package:sgp_movil/features/asistencia/presentation/screens/empleado_asistencie_detalle_screen.dart';
-import 'package:sgp_movil/features/atender/screens/incidencia_permiso_screen.dart';
-import 'package:sgp_movil/features/atender/screens/listar_incidencias_screen.dart';
+import 'package:sgp_movil/features/asistencia/asistencia.dart';
+import 'package:sgp_movil/features/atender/atender.dart';
 import 'package:sgp_movil/features/comprar/screens/screens.dart';
 import 'package:sgp_movil/features/dashboard/domain/push_message.dart';
 import 'package:sgp_movil/features/dashboard/presentation/screens/screens.dart';
-import 'package:sgp_movil/features/incapacidades/presentacion/screens/incapacidad_detalle.dart';
-import 'package:sgp_movil/features/incapacidades/presentacion/screens/incapacidad_detalle_guardar.dart';
-import 'package:sgp_movil/features/incapacidades/presentacion/screens/incapacidad_list_screen.dart';
-import 'package:sgp_movil/features/justificar/screens/justificar_list_screen.dart';
-import 'package:sgp_movil/features/justificar/screens/justificar_detalle.dart';
+import 'package:sgp_movil/features/incapacidades/incapacidades.dart';
+import 'package:sgp_movil/features/justificar/justificar.dart';
 import 'package:sgp_movil/features/login/login.dart';
-import 'package:sgp_movil/features/login/presentation/providers/login_provider.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -185,14 +179,14 @@ final goRouterProvider = Provider((ref) {
         path: '/incapacidadDetalle/:idParametro',
         builder: (context, state) {
           int id = int.tryParse(state.pathParameters['idParametro']!) ?? 0;
-          return IncapacidadDetalle(id: id);
+          return IncapacidadDetalleScreen(id: id);
         },
       ),
 
       GoRoute(
         path: '/agregarIncapacidad',
         builder: (context, state) {
-          return IncapacidadDetalleGuardar();
+          return IncapacidadDetalleGuardarScreen();
         },
       ),
 

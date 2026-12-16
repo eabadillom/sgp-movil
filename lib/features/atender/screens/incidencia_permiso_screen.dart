@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sgp_movil/features/atender/providers/incidencia_permiso_detalle_provider.dart';
-import 'package:sgp_movil/features/atender/providers/listar_provider.dart';
-import 'package:sgp_movil/features/atender/screens/screens.dart';
+import 'package:sgp_movil/features/atender/atender.dart';
 import 'package:sgp_movil/features/dashboard/presentation/providers/usuario_detalle_provider.dart';
 import 'package:sgp_movil/features/justificar/justificar.dart';
 import 'package:sgp_movil/features/shared/shared.dart';
@@ -75,7 +73,7 @@ class _IncidenciaPermisoScreen extends ConsumerState<IncidenciaPermisoScreen>
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
-    if (incidenciaPermisoState.errorMessage != null) 
+    if (incidenciaPermisoState.errorMessage != null && detalleIncidencia == null)
     {
       return Scaffold(
         appBar: AppBar(
@@ -101,11 +99,17 @@ class _IncidenciaPermisoScreen extends ConsumerState<IncidenciaPermisoScreen>
                   color: Theme.of(context).colorScheme.error,
                 ),
                 const SizedBox(height: 12),
-                const Text(
-                  'No se pudo cargar el detalle de la solicitud.',
+                Text(
+                  incidenciaPermisoState.errorMessage!,
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  onPressed: () => ref.read(incidenciaPermisoDetalleProvider.notifier).obtenerIncidenciaPermiso(idIncidencia),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Reintentar'),
+                ),
+                const SizedBox(height: 8),
                 OutlinedButton.icon(
                   onPressed: () => context.pop(),
                   icon: const Icon(Icons.arrow_back_rounded),
@@ -219,14 +223,19 @@ class _IncidenciaPermisoScreen extends ConsumerState<IncidenciaPermisoScreen>
                                               onConfirmar: (comentario) async 
                                               {
                                                 await ref.read(incidenciaPermisoDetalleProvider.notifier).actualizarIncidenciaPermiso(idIncidencia, {'codigoEstado': 'R', 'descripcionRechazo': comentario, 'empleadoRev': usuario?.numeroUsuario});
-                                                ref.read(listarNotifierProvider(codigoIncidencia).notifier).cargarInicidencias(fechaIni!, fechaFin!);
                                                 if (!context.mounted) {
                                                   return;
                                                 }
+                                                final errorMessage = ref.read(incidenciaPermisoDetalleProvider).errorMessage;
+                                                if (errorMessage != null) {
+                                                  await CustomSnackBarCentrado.mostrar(context, mensaje: errorMessage, tipo: SnackbarTipo.error);
+                                                  return;
+                                                }
+                                                ref.read(listarNotifierProvider(codigoIncidencia).notifier).cargarInicidencias(fechaIni!, fechaFin!);
                                                 await CustomSnackBarCentrado.mostrar(
                                                   context,
                                                   mensaje: 'Incidencia rechazada',
-                                                  tipo: SnackbarTipo.error,
+                                                  tipo: SnackbarTipo.success,
                                                 );
                                               },
                                             ),
@@ -256,10 +265,15 @@ class _IncidenciaPermisoScreen extends ConsumerState<IncidenciaPermisoScreen>
                                               onConfirmar: () async 
                                               {
                                                 await ref.read(incidenciaPermisoDetalleProvider.notifier).actualizarIncidenciaPermiso(idIncidencia, {'codigoEstado': 'A', 'empleadoRev': usuario ?.numeroUsuario});
-                                                ref.read(listarNotifierProvider(codigoIncidencia).notifier).cargarInicidencias(fechaIni!, fechaFin!);
                                                 if (!context.mounted) {
                                                   return;
                                                 }
+                                                final errorMessage = ref.read(incidenciaPermisoDetalleProvider).errorMessage;
+                                                if (errorMessage != null) {
+                                                  await CustomSnackBarCentrado.mostrar(context, mensaje: errorMessage, tipo: SnackbarTipo.error);
+                                                  return;
+                                                }
+                                                ref.read(listarNotifierProvider(codigoIncidencia).notifier).cargarInicidencias(fechaIni!, fechaFin!);
                                                 await CustomSnackBarCentrado.mostrar(context, mensaje: 'Incidencia aceptada', tipo: SnackbarTipo.success);
                                               },
                                             ),
@@ -345,8 +359,14 @@ class _IncidenciaPermisoScreen extends ConsumerState<IncidenciaPermisoScreen>
                                                 SnackbarTipo tipo = SnackbarTipo.success;
                                                 try {
                                                   await ref.read(incidenciaPermisoDetalleProvider.notifier).actualizarIncidenciaPermiso(idIncidencia, {'codigoEstado': 'C', 'empleadoRev': usuario?.numeroUsuario});
-                                                  ref.read(listarNotifierProvider(codigoIncidencia).notifier).cargarInicidencias(fechaIni!, fechaFin!);
-                                                  mensaje = 'Incidencia Cancelada correctamente';
+                                                  final errorMessage = ref.read(incidenciaPermisoDetalleProvider).errorMessage;
+                                                  if (errorMessage != null) {
+                                                    mensaje = errorMessage;
+                                                    tipo = SnackbarTipo.error;
+                                                  } else {
+                                                    ref.read(listarNotifierProvider(codigoIncidencia).notifier).cargarInicidencias(fechaIni!, fechaFin!);
+                                                    mensaje = 'Incidencia Cancelada correctamente';
+                                                  }
                                                 } catch (e) {
                                                   String mensjaeError = e.toString();
                                                   String mensajeFinal = mensjaeError.replaceAll('Exception: ', '');
@@ -358,6 +378,7 @@ class _IncidenciaPermisoScreen extends ConsumerState<IncidenciaPermisoScreen>
                                                     await CustomSnackBarCentrado.mostrar(context, mensaje: mensaje, tipo: tipo);
                                                   }
                                                 }
+                                                if (tipo == SnackbarTipo.error) return;
                                                 if (!context.mounted) return;
                                                 context.pop();
                                               },

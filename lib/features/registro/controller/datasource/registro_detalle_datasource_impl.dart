@@ -5,8 +5,8 @@ import 'package:sgp_movil/features/registro/controller/controller.dart';
 
 class RegistroDetalleDatasourceImpl extends RegistroDetalleDatasource 
 {
-  final DioClient httpService = DioClient();
   final LoggerSingleton log = LoggerSingleton.getInstance('RegistroDetalleDatasourceImpl',);
+  final DioClient httpService = DioClient();
   final String accessToken;
 
   RegistroDetalleDatasourceImpl({required this.accessToken});
@@ -24,11 +24,26 @@ class RegistroDetalleDatasourceImpl extends RegistroDetalleDatasource
 
       return RegistroDetalleMapper.jsonToEntity(response.data);
     } on DioException catch (e) {
-      log.logger.warning('DioError: ${e.response?.statusCode} - ${e.response?.data}');
-      throw Exception('Error al actualizar registro');
-    } catch (e) {
-      log.logger.severe(e);
-      throw Exception('Error inesperado');
+      log.logger.warning('Error al actualizar el registro de asistencia (${e.response?.statusCode}): ${e.response?.data ?? e.message}');
+      final statusCode = e.response?.statusCode;
+
+      switch (e.type) 
+      {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          throw ConnectionTimeoutException();
+        case DioExceptionType.badResponse:
+          final mensaje = e.response?.data?['message'] ?? 'Hubo algún problema al actualizar el registro. Contacte con el administrador de sistemas.';
+          log.logger.warning('Error $statusCode: $mensaje');
+        throw SGPMovilException(mensaje);
+        case DioExceptionType.cancel:
+          throw SGPMovilException('La petición fue cancelada');
+        case DioExceptionType.connectionError:
+          throw NetworkException();
+        default:
+          throw ServerException();
+      }
     }
   }
 
@@ -42,10 +57,26 @@ class RegistroDetalleDatasourceImpl extends RegistroDetalleDatasource
       final response = await httpService.dio.get(url);
       return RegistroDetalleMapper.jsonToEntity(response.data);
     } on DioException catch (e) {
-      if (e.response!.statusCode == 404) throw NotFound();
-      throw Exception();
-    } catch (e) {
-      throw Exception();
+      log.logger.warning('Error al obtener el detalle del registro (${e.response?.statusCode}): ${e.response?.data ?? e.message}');
+      final statusCode = e.response?.statusCode;
+
+      switch (e.type) 
+      {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          throw ConnectionTimeoutException();
+        case DioExceptionType.badResponse:
+          final mensaje = e.response?.data?['message'] ?? 'Hubo algún problema al obtener la informacion. Contacte con el administrador de sistemas.';
+          log.logger.warning('Error $statusCode: $mensaje');
+        throw SGPMovilException(mensaje);
+        case DioExceptionType.cancel:
+          throw SGPMovilException('La petición fue cancelada');
+        case DioExceptionType.connectionError:
+          throw NetworkException();
+        default:
+          throw ServerException();
+      }
     }
   }
 }

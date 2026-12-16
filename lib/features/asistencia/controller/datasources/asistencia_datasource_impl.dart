@@ -1,13 +1,11 @@
 import 'package:dio/dio.dart';
 import 'package:sgp_movil/conf/config.dart';
-import 'package:sgp_movil/features/asistencia/controller/controller.dart';
-import 'package:sgp_movil/features/asistencia/controller/mappers/estatus_registro_mapper.dart';
-import 'package:sgp_movil/features/asistencia/domain/domain.dart';
+import 'package:sgp_movil/features/asistencia/asistencia.dart';
 
 class AsistenciaDatasourceImpl implements AsistenciaDatasource
 {
+  final LoggerSingleton log = LoggerSingleton.getInstance('AsistenciaDatasourceImpl');
   final DioClient httpService = DioClient();
-  final LoggerSingleton log = LoggerSingleton.getInstance('PosicionesPlantaDatasourceImpl');
   final String accessToken;
 
   AsistenciaDatasourceImpl({required this.accessToken});
@@ -32,22 +30,26 @@ class AsistenciaDatasourceImpl implements AsistenciaDatasource
 
       return listEmpleados;
     } on DioException catch (e) {
-      if (e.type == DioExceptionType.connectionTimeout || e.type == DioExceptionType.receiveTimeout) {
-        throw CustomError("Tiempo de espera agotado");
-      }
+      log.logger.warning('Error al obtener los empleados con asistencia (${e.response?.statusCode}): ${e.response?.data ?? e.message}');
+      final statusCode = e.response?.statusCode;
 
-      if (e.type == DioExceptionType.unknown) {
-        log.logger.warning('Error desconocido: $e');
-        throw CustomError("Sin conexión a internet");
+      switch (e.type) 
+      {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          throw ConnectionTimeoutException();
+        case DioExceptionType.badResponse:
+          final mensaje = e.response?.data?['message'] ?? 'Hubo algún problema al obtener la información. Contacte con el administrador de sistemas.';
+          log.logger.warning('Error $statusCode: $mensaje');
+        throw SGPMovilException(mensaje);
+        case DioExceptionType.cancel:
+          throw SGPMovilException('La petición fue cancelada');
+        case DioExceptionType.connectionError:
+          throw NetworkException();
+        default:
+          throw ServerException();
       }
-
-      if (e.response?.statusCode == 401) {
-        log.logger.warning('Token invalido: $e');
-        throw CustomError("Token proporcionado no es válido");
-      }
-      
-      log.logger.warning('Error interno: $e');
-      throw CustomError("Error interno del servidor");
     }
   }
 
@@ -67,22 +69,26 @@ class AsistenciaDatasourceImpl implements AsistenciaDatasource
 
       return empleado;
     } on DioException catch (e) {
-      if (e.type == DioExceptionType.connectionTimeout || e.type == DioExceptionType.receiveTimeout) {
-        throw CustomError("Tiempo de espera agotado");
-      }
+      log.logger.warning('Error al obtener el detalle de la asistencia del empleado (${e.response?.statusCode}): ${e.response?.data ?? e.message}');
+      final statusCode = e.response?.statusCode;
 
-      if (e.type == DioExceptionType.unknown) {
-        log.logger.warning('Error desconocido: $e');
-        throw CustomError("Sin conexión a internet");
+      switch (e.type) 
+      {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          throw ConnectionTimeoutException();
+        case DioExceptionType.badResponse:
+          final mensaje = e.response?.data?['message'] ?? 'Hubo algún problema al obtener la información. Contacte con el administrador de sistemas.';
+          log.logger.warning('Error $statusCode: $mensaje');
+        throw SGPMovilException(mensaje);
+        case DioExceptionType.cancel:
+          throw SGPMovilException('La petición fue cancelada');
+        case DioExceptionType.connectionError:
+          throw NetworkException();
+        default:
+          throw ServerException();
       }
-
-      if (e.response?.statusCode == 401) {
-        log.logger.warning('Token invalido: $e');
-        throw CustomError("Token proporcionado no es válido");
-      }
-      
-      log.logger.warning('Error interno: $e');
-      throw CustomError("Error interno del servidor");
     }
   }
 
@@ -106,22 +112,26 @@ class AsistenciaDatasourceImpl implements AsistenciaDatasource
 
       return listEstatusRegistro;
     } on DioException catch (e) {
-      if (e.type == DioExceptionType.connectionTimeout || e.type == DioExceptionType.receiveTimeout) {
-        throw CustomError("Tiempo de espera agotado");
-      }
+      log.logger.warning('Error al obtener el tipo de riesgo (${e.response?.statusCode}): ${e.response?.data ?? e.message}');
+      final statusCode = e.response?.statusCode;
 
-      if (e.type == DioExceptionType.unknown) {
-        log.logger.warning('Error desconocido: $e');
-        throw CustomError("Sin conexión a internet");
+      switch (e.type) 
+      {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          throw ConnectionTimeoutException();
+        case DioExceptionType.badResponse:
+          final mensaje = e.response?.data?['message'] ?? 'Hubo algún problema al obtener la información. Contacte con el administrador de sistemas.';
+          log.logger.warning('Error $statusCode: $mensaje');
+        throw SGPMovilException(mensaje);
+        case DioExceptionType.cancel:
+          throw SGPMovilException('La petición fue cancelada');
+        case DioExceptionType.connectionError:
+          throw NetworkException();
+        default:
+          throw ServerException();
       }
-
-      if (e.response?.statusCode == 401) {
-        log.logger.warning('Token invalido: $e');
-        throw CustomError("Token proporcionado no es válido");
-      }
-      
-      log.logger.warning('Error interno: $e');
-      throw CustomError("Error interno del servidor");
     }
   }
 

@@ -1,6 +1,7 @@
-import 'package:sgp_movil/features/plantas/domain/domain.dart';
+import 'package:sgp_movil/conf/config.dart';
+import 'package:sgp_movil/features/plantas/plantas.dart';
 
 abstract class PlantasRepository 
 {
-  Future<List<Planta>> obtenerPlantas();
+  Future<Results<List<Planta>>> obtenerPlantas();
 }

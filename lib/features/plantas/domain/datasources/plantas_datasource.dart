@@ -1,4 +1,4 @@
-import 'package:sgp_movil/features/plantas/domain/domain.dart';
+import 'package:sgp_movil/features/plantas/plantas.dart';
 
 abstract class PlantasDatasource 
 {

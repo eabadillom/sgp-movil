@@ -1,3 +1,4 @@
+import 'package:sgp_movil/conf/config.dart';
 import 'package:sgp_movil/features/registro/domain/domain.dart';
 
 class RegistroDetalleRepositoryImpl extends RegistroDetalleRepository
@@ -7,15 +8,29 @@ class RegistroDetalleRepositoryImpl extends RegistroDetalleRepository
   RegistroDetalleRepositoryImpl(this.datasource);
   
   @override
-  Future<RegistroDetalle> registroDetalle(int idRegistro) 
+  Future<Results<RegistroDetalle>> registroDetalle(int idRegistro) async
   {
-    return datasource.registroDetalle(idRegistro);
+    try {
+      final resultado = await datasource.registroDetalle(idRegistro);
+      return Success(resultado);
+    } on CustomException catch (e) {
+      return Error(ErrorMapper.mapException(e));
+    } catch (_) {
+      return const Error(UnknownError());
+    }
   }
   
   @override
-  Future<RegistroDetalle> actualizarRegistro(int id, Map<String, dynamic> registro) 
+  Future<Results<RegistroDetalle>> actualizarRegistro(int id, Map<String, dynamic> registro) async
   {
-    return datasource.actualizarRegistro(id, registro);
+    try {
+      final resultado = await datasource.actualizarRegistro(id, registro);
+      return Success(resultado);
+    } on CustomException catch (e) {
+      return Error(ErrorMapper.mapException(e));
+    } catch (_) {
+      return const Error(UnknownError());
+    }
   }
 
 }

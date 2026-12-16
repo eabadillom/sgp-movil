@@ -1,7 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:sgp_movil/conf/config.dart';
-import 'package:sgp_movil/features/plantas/controller/controller.dart';
-import 'package:sgp_movil/features/plantas/domain/domain.dart';
+import 'package:sgp_movil/features/plantas/plantas.dart';
 
 class PlantasDatasourceImpl implements PlantasDatasource 
 {
@@ -28,22 +27,26 @@ class PlantasDatasourceImpl implements PlantasDatasource
       }
       return listPlantas;
     } on DioException catch (e) {
-      if (e.type == DioExceptionType.connectionTimeout || e.type == DioExceptionType.receiveTimeout) {
-        throw CustomError("Tiempo de espera agotado");
-      }
+      log.logger.warning('Error al obtener el listado de plantas (${e.response?.statusCode}): ${e.response?.data ?? e.message}');
+      final statusCode = e.response?.statusCode;
 
-      if (e.type == DioExceptionType.unknown) {
-        log.logger.warning('Error desconocido: $e');
-        throw CustomError("Sin conexión a internet");
+      switch (e.type) 
+      {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          throw ConnectionTimeoutException();
+        case DioExceptionType.badResponse:
+          final mensaje = e.response?.data?['message'] ?? 'Hubo algún problema al obtener la información. Contacte con el administrador de sistemas.';
+          log.logger.warning('Error $statusCode: $mensaje');
+        throw SGPMovilException(mensaje);
+        case DioExceptionType.cancel:
+          throw SGPMovilException('La petición fue cancelada');
+        case DioExceptionType.connectionError:
+          throw NetworkException();
+        default:
+          throw ServerException();
       }
-
-      if (e.response?.statusCode == 401) {
-        log.logger.warning('Token invalido: $e');
-        throw CustomError("Token proporcionado no es válido");
-      }
-      
-      log.logger.warning('Error interno: $e');
-      throw CustomError("Error interno del servidor");
     }
   }
 

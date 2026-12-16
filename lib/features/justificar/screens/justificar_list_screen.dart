@@ -24,6 +24,7 @@ class _JustificarListState extends ConsumerState<JustificarListScreen>
   late DateTime? fechaFin;
   late String codigo;
   late String nombrePantalla;
+  bool _haBuscado = false;
 
   @override
   void initState() 
@@ -121,46 +122,45 @@ class _JustificarListState extends ConsumerState<JustificarListScreen>
 
   Widget _buildLista(JustificarState state) 
   {
+    final registros = state.filtradasPor();
+    
     if (state.isLoading) {
       return const Center(child: CircularProgressIndicator());
-    }
-
-    final registros = state.filtradasPor();
-
-    if (registros.isEmpty) 
+    }else if (registros.isEmpty) 
     {
       return EstadoInicialBusqueda(
         icono: Icons.manage_search_rounded,
-        titulo: 'Consulta de $nombrePantalla',
-        subtitulo: 'Desliza el panel inferior y utiliza los filtros para consultar registros.',
+        titulo: _haBuscado ? 'Sin resultados' : 'Consulta de $nombrePantalla',
+        subtitulo: _haBuscado ? 'No se encontraron registros para los filtros seleccionados.' : 'Desliza el panel inferior y utiliza los filtros para consultar registros.',
+      );
+    } else {
+      return Column(
+        children: 
+        [
+          Expanded(
+            child: ListaTarjetaGenerica<Registro>(
+              items: registros,
+              getTitle: (registro) => '${registro.nombreEmpleado} ${registro.primerApEmpleado} ${registro.segundoApEmpleado}',
+              getSubtitle: (registro) => 'Registrado el ${FormatUtil.stringToStandard(registro.fechaEntrada)}',
+              onTap: (registro) async 
+              {
+                final result = await context.push('/detalle/${registro.id}/${registro.codigoRegistro}');
+                if (result == true) {
+                  ref.read(justificarNotifierProvider.notifier).cargarRegistros(fechaIni!, fechaFin!, codigo);
+                }
+              },
+            ),
+          ),
+        ],
       );
     }
-
-    return Column(
-      children: 
-      [
-        Expanded(
-          child: ListaTarjetaGenerica<Registro>(
-            items: registros,
-            getTitle: (registro) => '${registro.nombreEmpleado} ${registro.primerApEmpleado} ${registro.segundoApEmpleado}',
-            getSubtitle: (registro) => 'Registrado el ${FormatUtil.stringToStandard(registro.fechaEntrada)}',
-            onTap: (registro) async 
-            {
-              final result = await context.push('/detalle/${registro.id}/${registro.codigoRegistro}');
-              if (result == true) {
-                ref.read(justificarNotifierProvider.notifier).cargarRegistros(fechaIni!, fechaFin!, codigo);
-              }
-            },
-          ),
-        ),
-      ],
-    );
   }
 
   Future<void> _buscar() async 
   {
     FocusScope.of(context).unfocus();
 
+    setState(() => _haBuscado = true);
     await ref.read(justificarNotifierProvider.notifier).cargarRegistros(fechaIni!, fechaFin!, codigo);
 
     if (mounted) {

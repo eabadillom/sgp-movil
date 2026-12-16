@@ -1,4 +1,5 @@
-import 'package:sgp_movil/features/asistencia/domain/domain.dart';
+import 'package:sgp_movil/conf/config.dart';
+import 'package:sgp_movil/features/asistencia/asistencia.dart';
 
 class AsistenciaRepositoryImpl extends AsistenciaRepository
 {
@@ -7,21 +8,42 @@ class AsistenciaRepositoryImpl extends AsistenciaRepository
   AsistenciaRepositoryImpl(this.datasource);
 
   @override
-  Future<List<Empleado>> obtenerEmpleados(DateTime fechaInicio, DateTime fechaFin, int? idPlanta, int? idEmpresa) 
+  Future<Results<List<Empleado>>> obtenerEmpleados(DateTime fechaInicio, DateTime fechaFin, int? idPlanta, int? idEmpresa) async
   {
-    return datasource.obtenerEmpleados(fechaInicio, fechaFin, idPlanta, idEmpresa);
+    try {
+      final resultado = await datasource.obtenerEmpleados(fechaInicio, fechaFin, idPlanta, idEmpresa);
+      return Success(resultado);
+    } on CustomException catch (e) {
+      return Error(ErrorMapper.mapException(e));
+    } catch (_) {
+      return const Error(UnknownError());
+    }
   }
 
   @override
-  Future<EmpleadoDetalle> obteneEmpleadoDetalle(DateTime fechaInicio, DateTime fechaFin, int idEmpleado) 
+  Future<Results<EmpleadoDetalle>> obteneEmpleadoDetalle(DateTime fechaInicio, DateTime fechaFin, int idEmpleado) async
   {
-    return datasource.obteneEmpleadoDetalle(fechaInicio, fechaFin, idEmpleado);
+    try {
+      final resultado = await datasource.obteneEmpleadoDetalle(fechaInicio, fechaFin, idEmpleado);
+      return Success(resultado);
+    } on CustomException catch (e) {
+      return Error(ErrorMapper.mapException(e));
+    } catch (_) {
+      return const Error(UnknownError());
+    }
   }
 
   @override
-  Future<List<EstatusRegistro>> obtenerEstatusRegistros() 
+  Future<Results<List<EstatusRegistro>>> obtenerEstatusRegistros() async
   {
-    return datasource.obtenerEstatusRegistros();
+    try {
+      final resultado = await datasource.obtenerEstatusRegistros();
+      return Success(resultado);
+    } on CustomException catch (e) {
+      return Error(ErrorMapper.mapException(e));
+    } catch (_) {
+      return const Error(UnknownError());
+    }
   }
 
 }

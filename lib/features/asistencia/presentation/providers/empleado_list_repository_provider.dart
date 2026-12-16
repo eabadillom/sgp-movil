@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sgp_movil/features/asistencia/controller/controller.dart';
-import 'package:sgp_movil/features/asistencia/domain/domain.dart';
+import 'package:sgp_movil/features/asistencia/asistencia.dart';
 import '../../../login/presentation/providers/provider.dart';
 
 final empleadoListRepositoryProvider = Provider<AsistenciaRepository>((ref)

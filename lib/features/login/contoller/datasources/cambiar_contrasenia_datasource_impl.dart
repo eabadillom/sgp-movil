@@ -5,8 +5,8 @@ import 'package:sgp_movil/features/login/domain/domain.dart';
 
 class CambiarContraseniaDatasourceImpl extends CambiarContraseniaDatasource 
 {
-  final DioClient httpService = DioClient();
   final LoggerSingleton log = LoggerSingleton.getInstance('CambiarContraseniaDatasourceImpl');
+  final DioClient httpService = DioClient();
   final String accessToken;
 
   CambiarContraseniaDatasourceImpl({required this.accessToken});
@@ -27,22 +27,26 @@ class CambiarContraseniaDatasourceImpl extends CambiarContraseniaDatasource
 
       return controlMovil;
     } on DioException catch (e) {
-      if (e.type == DioExceptionType.connectionTimeout || e.type == DioExceptionType.receiveTimeout) {
-        throw CustomError("Tiempo de espera agotado");
-      }
+      log.logger.warning('Error al actualizar la contraseña (${e.response?.statusCode}): ${e.response?.data ?? e.message}');
+      final statusCode = e.response?.statusCode;
 
-      if (e.type == DioExceptionType.unknown) {
-        log.logger.warning('Error desconocido: $e');
-        throw CustomError("Sin conexión a internet");
+      switch (e.type) 
+      {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          throw ConnectionTimeoutException();
+        case DioExceptionType.badResponse:
+          final mensaje = e.response?.data?['message'] ?? 'Hubo algún problema al actualizar. Contacte con el administrador de sistemas.';
+          log.logger.warning('Error $statusCode: $mensaje');
+        throw SGPMovilException(mensaje);
+        case DioExceptionType.cancel:
+          throw SGPMovilException('La petición fue cancelada');
+        case DioExceptionType.connectionError:
+          throw NetworkException();
+        default:
+          throw ServerException();
       }
-
-      if (e.response?.statusCode == 401) {
-        log.logger.warning('Token invalido: $e');
-        throw CustomError("Token proporcionado no es válido");
-      }
-
-      log.logger.warning('Error interno: $e');
-      throw CustomError("Error interno del servidor");
     }
   }
 }

@@ -20,20 +20,15 @@ class EmpleadoDetalleNotifier extends StateNotifier<EmpleadoDetalleState>
   {
     state = EmpleadoDetalleState(isLoading: true);
 
-    try {
-      final empleado = await empleadoRepository.getEmpleado(numero);
+    final resultados = await empleadoRepository.getEmpleado(numero);
 
-      state = state.copyWith(
-        isLoading: false,
-        empleado: empleado,
-      );
-    } catch (e, stack) {
-      log.logger.severe('Error al cargar el registro', e, stack);
-
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: 'No se pudo cargar el registro',
-      );
+    switch(resultados) 
+    {
+      case Success():
+        state = state.copyWith(isLoading: false, empleado: resultados.data);
+      case Error():
+        log.logger.warning(resultados.customError.message);
+        state = state.copyWith(isLoading: false, errorMessage: resultados.customError.message);
     }
   }
 }

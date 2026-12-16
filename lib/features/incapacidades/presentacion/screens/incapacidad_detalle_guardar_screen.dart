@@ -5,19 +5,18 @@ import 'package:intl/intl.dart';
 import 'package:sgp_movil/conf/util/format_util.dart';
 import 'package:sgp_movil/features/dashboard/presentation/providers/usuario_detalle_provider.dart';
 import 'package:sgp_movil/features/empleados/empleados.dart';
-import 'package:sgp_movil/features/incapacidades/domain/domain.dart';
-import 'package:sgp_movil/features/incapacidades/presentacion/providers/providers.dart';
+import 'package:sgp_movil/features/incapacidades/incapacidades.dart';
 import 'package:sgp_movil/features/shared/widgets/widgets.dart';
 
-class IncapacidadDetalleGuardar extends ConsumerStatefulWidget 
+class IncapacidadDetalleGuardarScreen extends ConsumerStatefulWidget 
 {
-  const IncapacidadDetalleGuardar({super.key});
+  const IncapacidadDetalleGuardarScreen({super.key});
 
   @override
-  ConsumerState<IncapacidadDetalleGuardar> createState() => _IncapacidadDetalleState();
+  ConsumerState<IncapacidadDetalleGuardarScreen> createState() => _IncapacidadDetalleState();
 }
 
-class _IncapacidadDetalleState extends ConsumerState<IncapacidadDetalleGuardar> 
+class _IncapacidadDetalleState extends ConsumerState<IncapacidadDetalleGuardarScreen> 
 {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
@@ -97,27 +96,30 @@ class _IncapacidadDetalleFormState extends ConsumerState<IncapacidadDetalleForm>
 
     Future.microtask(() 
     {
-      ref.read(empleadosProvider.notifier).obtenerEmpleados();
-      ref.read(tipoIncapacidadDetalleProvider.notifier).obtenerTipoIncapacidades();
-      ref.read(controlIncapacidadProvider.notifier).obtenerControlIncapacidad();
-      ref.read(riesgoTrabajoProvider.notifier).obtenerRiesgoTrabajo();
-      ref.read(tipoRiesgoProvider.notifier).obtenerTipoRiesgo();
+      _cargarDatosFormulario();
 
       ref.listenManual<IncapacidadDetalleGuardarState>(incapacidadDetalleGuardarProvider, (prev, next) 
       {
         if (!mounted) return;
 
         if (next.mostrarMensaje && next.errorMessage != null) {
-          /*ScaffoldMessenger.of(context).showSnackBar(CustomSnackBar.error(next.errorMessage!));*/
           CustomSnackBarCentrado.mostrar(context, mensaje: next.errorMessage!, tipo: SnackbarTipo.error);
           ref.read(incapacidadDetalleGuardarProvider.notifier).marcarMensajeMostrado();
         } else if (prev?.isLoading == true && next.isLoading == false && next.errorMessage == null) {
-          /*ScaffoldMessenger.of(context).showSnackBar(CustomSnackBar.success('Datos guardados correctamente'));*/
           CustomSnackBarCentrado.mostrar(context, mensaje: 'Datos guardados correctamente', tipo: SnackbarTipo.success);
           if (mounted) context.pop(true);
         }
       });
     });
+  }
+
+  void _cargarDatosFormulario()
+  {
+    ref.read(empleadosProvider.notifier).obtenerEmpleados();
+    ref.read(tipoIncapacidadDetalleProvider.notifier).obtenerTipoIncapacidades();
+    ref.read(controlIncapacidadProvider.notifier).obtenerControlIncapacidad();
+    ref.read(riesgoTrabajoProvider.notifier).obtenerRiesgoTrabajo();
+    ref.read(tipoRiesgoProvider.notifier).obtenerTipoRiesgo();
   }
 
   @override
@@ -216,6 +218,13 @@ class _IncapacidadDetalleFormState extends ConsumerState<IncapacidadDetalleForm>
 
     final enableEmpleado = empleado?.id != null;
     final enableTpIncapacidad = tpIncapacidad?.clave.contains('ENFG') == true;
+    final erroresCarga = <String>[
+      if (empleadoState.errorMessage != null) 'Empleados: ${empleadoState.errorMessage}',
+      if (tipoIncapacidadState.errorMessage != null) 'Tipos de incapacidad: ${tipoIncapacidadState.errorMessage}',
+      if (controlIncapacidadState.errorMessage != null) 'Control de incapacidad: ${controlIncapacidadState.errorMessage}',
+      if (riesgoTrabajoState.errorMessage != null) 'Riesgo de trabajo: ${riesgoTrabajoState.errorMessage}',
+      if (tipoRiesgoState.errorMessage != null) 'Tipos de riesgo: ${tipoRiesgoState.errorMessage}',
+    ];
 
     return Form(
       key: _formKey,
@@ -250,6 +259,30 @@ class _IncapacidadDetalleFormState extends ConsumerState<IncapacidadDetalleForm>
                 ],
               ),
             ),
+            if (erroresCarga.isNotEmpty)
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(bottom: 16),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: colors.errorContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      erroresCarga.join('\n'),
+                      style: theme.textTheme.bodyMedium?.copyWith(color: colors.onErrorContainer),
+                    ),
+                    TextButton.icon(
+                      onPressed: _cargarDatosFormulario,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Reintentar carga'),
+                    ),
+                  ],
+                ),
+              ),
             const SizedBox(height: 20),
             FormField<Empleado>(
               key: ValueKey(empleado?.id),
@@ -389,7 +422,27 @@ class _IncapacidadDetalleFormState extends ConsumerState<IncapacidadDetalleForm>
             const SizedBox(height: 16),
 
             _buildTextField(controller: folioController, label: 'Folio'),
-            _buildTextField(controller: diasAutorizadosController, label: 'Días autorizados', keyboardType: TextInputType.number),
+            _buildTextField(
+              controller: diasAutorizadosController,
+              label: 'Días autorizados',
+              keyboardType: TextInputType.number,
+              validator: (value) 
+              {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Por favor ingresa los días autorizados';
+                }
+
+                final dias = int.tryParse(value.trim());
+                if (dias == null) {
+                  return 'Ingresa un número entero válido';
+                }
+                if (dias <= 0) {
+                  return 'Los días autorizados deben ser mayores a cero';
+                }
+
+                return null;
+              },
+            ),
             FormField<DateTime>(
               initialValue: fechaInicio,
               validator: (value) => value == null ? 'Selecciona una fecha de inicio' : null,
@@ -593,7 +646,7 @@ class _EmpleadoSearchSheetState extends State<_EmpleadoSearchSheet>
   }
 }
 
-Widget _buildTextField({required TextEditingController controller, required String label, TextInputType? keyboardType, int maxLines = 1}) 
+Widget _buildTextField({required TextEditingController controller, required String label, TextInputType? keyboardType, int maxLines = 1, String? Function(String?)? validator})
 {
   return Padding(
     padding: const EdgeInsets.only(bottom: 16),
@@ -605,7 +658,7 @@ Widget _buildTextField({required TextEditingController controller, required Stri
         labelText: label,
         border: const OutlineInputBorder(),
       ),
-      validator: (value) => value == null || value.trim().isEmpty ? 'Por favor ingresa ${label.toLowerCase()}' : null,
+      validator: validator ?? (value) => value == null || value.trim().isEmpty ? 'Por favor ingresa ${label.toLowerCase()}' : null, 
     ),
   );
 }

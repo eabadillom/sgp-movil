@@ -1,6 +1,7 @@
+import 'package:sgp_movil/conf/config.dart';
 import 'package:sgp_movil/features/login/domain/domain.dart';
 
 abstract class CambiarContraseniaRepository 
 {
-  Future<ControlMovil> cambiarPalabra(String palabra);
+  Future<Results<ControlMovil>> cambiarPalabra(String palabra);
 }

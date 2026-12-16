@@ -1,77 +1,58 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sgp_movil/conf/loggers/logger_singleton.dart';
+import 'package:sgp_movil/conf/config.dart';
 import 'package:sgp_movil/features/justificar/providers/justificar_repository_provider.dart';
 import 'package:sgp_movil/features/registro/domain/entities/registro_detalle.dart';
 import 'package:sgp_movil/features/registro/domain/repositories/registro_detalle_repository.dart';
 
-final justificarDetalleProvider =
-    StateNotifierProvider<JustificarDetalleNotifier, JustificarDetalleState>((
-      ref,
-    ) {
-      final registroRepository = ref.watch(justificarDetalleRepositoryProvider);
+final justificarDetalleProvider = StateNotifierProvider<JustificarDetalleNotifier, JustificarDetalleState>((ref) 
+{
+  final registroRepository = ref.watch(justificarDetalleRepositoryProvider);
 
-      return JustificarDetalleNotifier(registroRepository);
-    });
+  return JustificarDetalleNotifier(registroRepository);
+});
 
-class JustificarDetalleNotifier extends StateNotifier<JustificarDetalleState> {
+class JustificarDetalleNotifier extends StateNotifier<JustificarDetalleState> 
+{
   final RegistroDetalleRepository registroDetalleRepository;
-  final LoggerSingleton log = LoggerSingleton.getInstance(
-    'RegistroDetalleProvider',
-  );
+  final LoggerSingleton log = LoggerSingleton.getInstance('RegistroDetalleProvider');
 
-  JustificarDetalleNotifier(this.registroDetalleRepository)
-    : super(JustificarDetalleState.initial());
+  JustificarDetalleNotifier(this.registroDetalleRepository) : super(JustificarDetalleState.initial());
 
-  Future<void> cargarRegistro(int idRegistro) async {
-    state = state.copyWith(isLoading: true, errorMessage: null);
+  Future<void> cargarRegistro(int idRegistro) async 
+  {
+    state = state.copyWith(isLoading: true, clearError: true);
 
-    try {
-      final registroDetalle = await registroDetalleRepository.registroDetalle(
-        idRegistro,
-      );
+    final resultados = await registroDetalleRepository.registroDetalle(idRegistro);
 
-      state = state.copyWith(
-        isLoading: false,
-        registroDetalle: registroDetalle,
-      );
-    } catch (e, stack) {
-      log.logger.severe('Error al cargar el registro', e, stack);
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: 'No se pudo cargar el registro',
-      );
+    switch(resultados) 
+    {
+      case Success():
+        state = state.copyWith(isLoading: false, registroDetalle: resultados.data);
+      case Error():
+        log.logger.warning(resultados.customError.message);
+        state = state.copyWith(isLoading: false, errorMessage: resultados.customError.message);
     }
   }
 
-  Future<void> actualizarEstadoRegistro(
-    int idRegistro,
-    Map<String, dynamic> registro,
-  ) async {
-    state = state.copyWith(isLoading: true, errorMessage: null);
+  Future<void> actualizarEstadoRegistro(int idRegistro, Map<String, dynamic> registro) async 
+  {
+    state = state.copyWith(isLoading: true, clearError: true);
 
-    try {
-      final registroDetalle = await registroDetalleRepository
-          .actualizarRegistro(idRegistro, registro);
+    final resultados = await registroDetalleRepository.actualizarRegistro(idRegistro, registro);
 
-      state = state.copyWith(
-        isLoading: false,
-        registroDetalle: registroDetalle,
-      );
-    } catch (e, stack) {
-      log.logger.severe(
-        'Error al actualizar el estado del registro $idRegistro',
-        e,
-        stack,
-      );
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: 'No se pudo actualizar el registro',
-      );
+    switch(resultados) 
+    {
+      case Success():
+        state = state.copyWith(isLoading: false, registroDetalle: resultados.data);
+      case Error():
+        log.logger.warning(resultados.customError.message);
+        state = state.copyWith(isLoading: false, errorMessage: resultados.customError.message);
     }
   }
 }
 
-class JustificarDetalleState {
+class JustificarDetalleState 
+{
   final bool isLoading;
   final RegistroDetalle? registroDetalle;
   final String? errorMessage;
@@ -88,9 +69,10 @@ class JustificarDetalleState {
     bool? isLoading,
     RegistroDetalle? registroDetalle,
     String? errorMessage,
+    bool clearError = false,
   }) => JustificarDetalleState(
     isLoading: isLoading ?? this.isLoading,
     registroDetalle: registroDetalle ?? this.registroDetalle,
-    errorMessage: errorMessage ?? this.errorMessage,
+    errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
   );
 }
