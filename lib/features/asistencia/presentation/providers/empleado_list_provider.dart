@@ -29,7 +29,17 @@ class EmpleadoNotifier extends StateNotifier<EmpleadoState>
 
     switch(resultados) {
       case Success():
-        state = state.copyWith(isLoading: false, empleados: resultados.data);
+        final empleados = List<Empleado>.of(resultados.data)..sort((a, b) 
+        {
+          final porNombre = a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase());
+          if (porNombre != 0) return porNombre;
+
+          final porPrimerApellido = a.primerAp.toLowerCase().compareTo(b.primerAp.toLowerCase());
+          if (porPrimerApellido != 0) return porPrimerApellido;
+
+          return a.segundoAp.toLowerCase().compareTo(b.segundoAp.toLowerCase());
+        });
+        state = state.copyWith(isLoading: false, empleados: empleados);
       case Error():
         log.logger.warning(resultados.customError.message);
         state = state.copyWith(isLoading: false, errorMessage: resultados.customError.message);
