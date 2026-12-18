@@ -24,8 +24,12 @@ Aplicación movil para el Sistema de Gestión de Personal (SGP)
 - Asistencia
  - Detalle de la asistencia del empleado
 
-## Nota 1
+### Nota 1
 Crear el archivo .env basado en el .env.template y colocar la dirección IP
 
-## Nota 2
+### Nota 2
 Crear la configuración de firebase_options para el proyecto
+
+### Nota 3
+Para la compilación y ejecución del proyecto utilizar la versión de Flutter 3.38.3
+

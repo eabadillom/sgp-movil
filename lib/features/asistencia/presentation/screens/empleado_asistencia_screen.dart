@@ -131,8 +131,9 @@ class _EmpleadoAsistenciaState extends ConsumerState<EmpleadoAsistenciaScreen>
     Widget contenido;
     final empleados = empleadoState.isLoading || empleadoState.errorMessage != null ? const <Empleado>[] : empleadoState.filtradasPor();
 
-    if (empleadoState.isLoading) {
-      contenido = const Center(child: CircularProgressIndicator.adaptive());
+    if (empleadoState.isLoading) 
+    {
+      contenido = const SizedBox.shrink();
     } else if (empleadoState.errorMessage != null) 
     {
       contenido = Center(
@@ -327,8 +328,8 @@ class _EmpleadoAsistenciaState extends ConsumerState<EmpleadoAsistenciaScreen>
                 const SizedBox(height: 12),
                 FilledButton.icon(
                   onPressed: empleadoState.isLoading || _plantaSeleccionada == null || _empresaSeleccionada == null ? null : buscar,
-                  icon: const Icon(Icons.search_rounded),
-                  label: const Text('Buscar asistencia'),
+                  icon: empleadoState.isLoading ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.search_rounded),
+                  label: Text(empleadoState.isLoading ? 'Buscando...' : 'Buscar asistencia'),
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
