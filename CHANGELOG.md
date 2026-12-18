@@ -14,6 +14,7 @@ Este proyecto sigue versionado semántico (SemVer) y el formato de [Keep a Chang
 * Se separa la petición del endpoint de empleados de las consultas de incapacidades
 * Se agrega nota para el compilado y ejecucion de la aplicación
 * Se agrega icono de carga al buscar las asistencias del empleado
+* Se ordena alfabeticamente la lista de empleados en asistencia
 
 ## [1.1.2] - 2026-11-25
 ### Added
