@@ -120,11 +120,6 @@ class _EmpleadoAsistenciaState extends ConsumerState<EmpleadoAsistenciaScreen>
           [
             _buildMainContent(empleadoState),
             _buildFilterSheet(context, isDark, plantaState, empresaState, empleadoState),
-            if (empleadoState.isLoading) 
-            ...[
-              const ModalBarrier(dismissible: false, color: Colors.black26),
-              const Center(child: CircularProgressIndicator.adaptive()),
-            ],
           ],
         ),
       ),
