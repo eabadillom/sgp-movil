@@ -3,7 +3,6 @@ export 'datasources/incapacidad_detalle_datasource.dart';
 export 'entities/incapacidad.dart';
 export 'entities/incapacidad_detalle.dart';
 export 'entities/incapacidad_guardar_detalle.dart';
-export 'entities/empleado_incapacidad.dart';
 export 'entities/tipo_incapacidad.dart';
 export 'entities/control_incapacidad.dart';
 export 'entities/riesgo_trabajo.dart';

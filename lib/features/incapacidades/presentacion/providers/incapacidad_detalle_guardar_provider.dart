@@ -1,8 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sgp_movil/conf/loggers/logger_singleton.dart';
-import 'package:sgp_movil/features/incapacidades/controller/errors/registro_errores.dart';
-import 'package:sgp_movil/features/incapacidades/domain/domain.dart';
-import 'package:sgp_movil/features/incapacidades/presentacion/providers/providers.dart';
+import 'package:sgp_movil/conf/config.dart';
+import 'package:sgp_movil/features/incapacidades/incapacidades.dart';
 
 final incapacidadDetalleGuardarProvider = StateNotifierProvider<IncapacidadDetalleGuardarNotifier,IncapacidadDetalleGuardarState> ((ref)
 {
@@ -21,51 +19,25 @@ class IncapacidadDetalleGuardarNotifier extends StateNotifier<IncapacidadDetalle
   Future<void> guardarIncapacidad(Map<String, dynamic> incapacidad) async
   {
     state = state.copyWith(isLoading: true, errorMessage: null, mostrarMensaje: false);
-    
-    try 
+
+    final resultados = await incapacidadDetalleRepository.guardarIncapacidad(incapacidad);
+    switch(resultados)
     {
-      final guardarIncapacidad = await incapacidadDetalleRepository.guardarIncapacidad(incapacidad);
-
-      state = state.copyWith(
-        isLoading: false,
-        detalleIncapacidad: guardarIncapacidad,
-        errorMessage: null,
-        mostrarMensaje: true,
-      );
-    } on NoInternetException {
-      final errorMsg = 'Error: sin conexion a internet';
-      log.logger.severe(errorMsg);
-      
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: errorMsg,
-        mostrarMensaje: true,
-      );
-    } on ServerException catch (e) {
-      final errorMsg = e.message;
-      log.logger.severe(errorMsg);
-
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: errorMsg,
-        mostrarMensaje: true,
-      );
-    } on RegistroNotFound catch (e)
-    {
-      final errorMsg = e.message;
-      log.logger.severe(errorMsg);
-
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: errorMsg,
-        mostrarMensaje: true,
-      );
+      case Success():
+        state = state.copyWith(isLoading: false, detalleIncapacidad: resultados.data);
+      case Error():
+        log.logger.warning(resultados.customError.message);
+        state = state.copyWith(
+          isLoading: false,
+          errorMessage: resultados.customError.message,
+          mostrarMensaje: true,
+        );
     }
   }
 
   void marcarMensajeMostrado() 
   {
-    state = state.copyWith(isLoading: true, mostrarMensaje: false);
+    state = state.copyWith(mostrarMensaje: false);
   }
 }
 

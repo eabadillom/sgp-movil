@@ -1,15 +1,12 @@
 import 'package:dio/dio.dart';
-import 'package:sgp_movil/conf/constants/environment.dart';
-import 'package:sgp_movil/conf/loggers/logger_singleton.dart';
-import 'package:sgp_movil/conf/security/dio_client.dart';
+import 'package:sgp_movil/conf/config.dart';
 import 'package:sgp_movil/features/solicitudes/controller/mappers/solicitud_articulo_mapper.dart';
 import 'package:sgp_movil/features/solicitudes/controller/mappers/solicitud_prenda_mapper.dart';
 import 'package:sgp_movil/features/solicitudes/domain/datasources/solicitud_datasource.dart';
 
-class SolicicitudDatasourceImpl extends SolicitudDatasource {
-  final LoggerSingleton log = LoggerSingleton.getInstance(
-    'SolicicitudDatasourceImpl',
-  );
+class SolicicitudDatasourceImpl extends SolicitudDatasource 
+{
+  final LoggerSingleton log = LoggerSingleton.getInstance('SolicicitudDatasourceImpl');
 
   final DioClient httpService = DioClient();
   final String accessToken;
@@ -17,39 +14,43 @@ class SolicicitudDatasourceImpl extends SolicitudDatasource {
   SolicicitudDatasourceImpl({required this.accessToken});
 
   @override
-  Future<dynamic> obtenerSolicitud(String tipo, int id) async {
+  Future<dynamic> obtenerSolicitud(String tipo, int id) async 
+  {
     String contexto = Environment.obtenerUrlPorNombre('Movil');
     httpService.setAccessToken(accessToken);
 
     try {
-      String url = '$contexto/solicitudes/$id/estatus';
+      String url = '$contexto/solicitudes/$id';
       final response = await httpService.dio.get<dynamic>(url);
 
-      switch (tipo) {
+      switch (tipo) 
+      {
         case "A":
           return SolicitudArticuloMapper.jsonToEntity(response.data);
         case "PR":
           return SolicitudPrendaMapper.jsonToEntity(response.data);
-        default:
-          throw Exception("Tipo de solicitud no reconocido.");
       }
     } on DioException catch (e) {
+      log.logger.warning('Error al obtener el articulo/prenda (${e.response?.statusCode}): ${e.response?.data ?? e.message}');
       final statusCode = e.response?.statusCode;
-      final data = e.response?.data;
 
-      // El backend solo envía texto plano, así que lo tomamos directamente
-      String mensajeError;
-      if (data is String) {
-        mensajeError = data;
-      } else {
-        mensajeError = "Error desconocido del servidor.";
+      switch (e.type) 
+      {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          throw ConnectionTimeoutException();
+        case DioExceptionType.badResponse:
+          final mensaje = e.response?.data?['message'] ?? 'Hubo algún problema al obtener la información. Contacte con el administrador de sistemas.';
+          log.logger.warning('Error $statusCode: $mensaje');
+        throw SGPMovilException(mensaje);
+        case DioExceptionType.cancel:
+          throw SGPMovilException('La petición fue cancelada');
+        case DioExceptionType.connectionError:
+          throw NetworkException();
+        default:
+          throw ServerException();
       }
-
-      log.logger.warning('Error ($statusCode): $mensajeError');
-      throw Exception(mensajeError); // ← Lanza el mensaje tal cual
-    } catch (e) {
-      log.logger.severe(e);
-      throw Exception("Error inesperado. Contacte con el administrador.");
     }
   }
 }

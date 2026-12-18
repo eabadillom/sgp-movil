@@ -1,13 +1,11 @@
 import 'package:dio/dio.dart';
-import 'package:sgp_movil/conf/constants/environment.dart';
-import 'package:sgp_movil/conf/loggers/logger_singleton.dart';
-import 'package:sgp_movil/conf/security/dio_client.dart';
+import 'package:sgp_movil/conf/config.dart';
 import 'package:sgp_movil/features/incapacidades/controller/controller.dart';
 import 'package:sgp_movil/features/incapacidades/domain/domain.dart';
 
 class IncapacidadDetalleDatasourceImpl extends IncapacidadDetalleDatasource
 {
-  final LoggerSingleton log = LoggerSingleton.getInstance('IncapacidadDatasourceImpl');
+  final LoggerSingleton log = LoggerSingleton.getInstance('IncapacidadDetalleDatasourceImpl');
   final DioClient httpService = DioClient();
   final String accessToken;
 
@@ -20,16 +18,34 @@ class IncapacidadDetalleDatasourceImpl extends IncapacidadDetalleDatasource
     
     try {
       String contexto = Environment.obtenerUrlPorNombre('Movil'); 
-      String url = '$contexto/incapacidad/$idIncapacidad';
+      String url = '$contexto/incapacidades/$idIncapacidad';
 
       final response = await httpService.dio.get(url);
       
       final incapacidad = IncapacidadDetalleMapper.jsonToEntity(response.data);
 
       return incapacidad;
-    }catch (e) {
-      log.logger.warning(e.toString());
-      throw Exception("Hubo algun problema al obtener la informacion");
+    } on DioException catch (e) {
+      log.logger.warning('Error al obtener la incapacidad (${e.response?.statusCode}): ${e.response?.data ?? e.message}');
+      final statusCode = e.response?.statusCode;
+
+      switch (e.type) 
+      {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          throw ConnectionTimeoutException();
+        case DioExceptionType.badResponse:
+          final mensaje = e.response?.data?['message'] ?? 'Hubo algún problema al obtener la informaciún. Contacte con el administrador de sistemas.';
+          log.logger.warning('Error $statusCode: $mensaje');
+        throw SGPMovilException(mensaje);
+        case DioExceptionType.cancel:
+          throw SGPMovilException('La petición fue cancelada');
+        case DioExceptionType.connectionError:
+          throw NetworkException();
+        default:
+          throw ServerException();
+      }
     }
   }
 
@@ -39,9 +55,9 @@ class IncapacidadDetalleDatasourceImpl extends IncapacidadDetalleDatasource
     httpService.setAccessToken(accessToken);
 
     try {
-      final String method = 'PATCH';
+      final String method = 'DELETE';
       String contexto = Environment.obtenerUrlPorNombre('Movil'); 
-      String url = '$contexto/incapacidad/$numeroUsuario/cancelar';
+      String url = '$contexto/incapacidades/$numeroUsuario';
 
       final response = await httpService.dio.request(url, data: incapacidad, options: Options(method: method));
       
@@ -49,40 +65,26 @@ class IncapacidadDetalleDatasourceImpl extends IncapacidadDetalleDatasource
 
       return inc;
     } on DioException catch (e) {
-      if (e.response != null) {
-        log.logger.warning('Código de estado: ${e.response?.statusCode}');
-        log.logger.warning('Mensaje del backend: ${e.response?.data}');
+      log.logger.warning('Error al cancelar la incapacidad (${e.response?.statusCode}): ${e.response?.data ?? e.message}');
+      final statusCode = e.response?.statusCode;
 
-        final mensaje = e.response?.data ?? 'Ocurrió un error inesperado, favor de contatar al administrador de sistemas';
-        throw mensaje;
-      } else{
-        throw 'Error de conexión. Verifica tu internet.';
-      }
-    }
-  }
-  
-  @override
-  Future<List<EmpleadoIncapacidad>> getEmpleados() async
-  {
-    httpService.setAccessToken(accessToken);
-
-    try {
-      String contexto = Environment.obtenerUrlPorNombre('Movil'); 
-      String url = '$contexto/incapacidad/empleados';
-
-      final response = await httpService.dio.get(url);
-      
-      final List<EmpleadoIncapacidad> empleados = [];
-
-      for (final empleado in response.data ?? []) 
+      switch (e.type) 
       {
-        empleados.add(EmpleadoMapper.jsonToEntity(empleado));
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          throw ConnectionTimeoutException();
+        case DioExceptionType.badResponse:
+          final mensaje = e.response?.data?['message'] ?? 'Hubo algún problema al cancelar la incapacidad. Contacte con el administrador de sistemas.';
+          log.logger.warning('Error $statusCode: $mensaje');
+        throw SGPMovilException(mensaje);
+        case DioExceptionType.cancel:
+          throw SGPMovilException('La petición fue cancelada');
+        case DioExceptionType.connectionError:
+          throw NetworkException();
+        default:
+          throw ServerException();
       }
-
-      return empleados;
-    }catch (e) {
-      log.logger.warning(e.toString());
-      throw Exception("Hubo algun problema al obtener la informacion");
     }
   }
   
@@ -93,7 +95,7 @@ class IncapacidadDetalleDatasourceImpl extends IncapacidadDetalleDatasource
 
     try {
       String contexto = Environment.obtenerUrlPorNombre('Movil'); 
-      String url = '$contexto/incapacidad/tiposIncapacidades';
+      String url = '$contexto/incapacidades/tipos-incapacidades';
       final List<TipoIncapacidad> tiposIncapacidades = [];
 
       final response = await httpService.dio.get(url);      
@@ -104,9 +106,27 @@ class IncapacidadDetalleDatasourceImpl extends IncapacidadDetalleDatasource
       }
 
       return tiposIncapacidades;
-    }catch (e) {
-      log.logger.warning(e.toString());
-      throw Exception("Hubo algun problema al obtener la informacion");
+    } on DioException catch (e) {
+      log.logger.warning('Error al obtener el tipo de incapacidad (${e.response?.statusCode}): ${e.response?.data ?? e.message}');
+      final statusCode = e.response?.statusCode;
+
+      switch (e.type) 
+      {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          throw ConnectionTimeoutException();
+        case DioExceptionType.badResponse:
+          final mensaje = e.response?.data?['message'] ?? 'Hubo algún problema al obtener la información. Contacte con el administrador de sistemas.';
+          log.logger.warning('Error $statusCode: $mensaje');
+        throw SGPMovilException(mensaje);
+        case DioExceptionType.cancel:
+          throw SGPMovilException('La petición fue cancelada');
+        case DioExceptionType.connectionError:
+          throw NetworkException();
+        default:
+          throw ServerException();
+      }
     }
   }
 
@@ -117,7 +137,7 @@ class IncapacidadDetalleDatasourceImpl extends IncapacidadDetalleDatasource
     
     try {
       String contexto = Environment.obtenerUrlPorNombre('Movil'); 
-      String url = '$contexto/incapacidad/controlIncapacidades';
+      String url = '$contexto/incapacidades/control-incapacidades';
       final List<ControlIncapacidad> controlIncapacidades = [];
 
       final response = await httpService.dio.get(url);      
@@ -128,9 +148,27 @@ class IncapacidadDetalleDatasourceImpl extends IncapacidadDetalleDatasource
       }
 
       return controlIncapacidades;
-    }catch (e) {
-      log.logger.warning(e.toString());
-      throw Exception("Hubo algun problema al obtener la informacion");
+    } on DioException catch (e) {
+      log.logger.warning('Error al obtener el control de incapacidad (${e.response?.statusCode}): ${e.response?.data ?? e.message}');
+      final statusCode = e.response?.statusCode;
+
+      switch (e.type) 
+      {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          throw ConnectionTimeoutException();
+        case DioExceptionType.badResponse:
+          final mensaje = e.response?.data?['message'] ?? 'Hubo algún problema al obtener la información. Contacte con el administrador de sistemas.';
+          log.logger.warning('Error $statusCode: $mensaje');
+        throw SGPMovilException(mensaje);
+        case DioExceptionType.cancel:
+          throw SGPMovilException('La petición fue cancelada');
+        case DioExceptionType.connectionError:
+          throw NetworkException();
+        default:
+          throw ServerException();
+      }
     }
   }
   
@@ -141,7 +179,7 @@ class IncapacidadDetalleDatasourceImpl extends IncapacidadDetalleDatasource
 
     try {
       String contexto = Environment.obtenerUrlPorNombre('Movil'); 
-      String url = '$contexto/incapacidad/riesgosTrabajos';
+      String url = '$contexto/incapacidades/riesgos-trabajos';
       final List<RiesgoTrabajo> riesgoTrabajo = [];
 
       final response = await httpService.dio.get(url);      
@@ -152,9 +190,27 @@ class IncapacidadDetalleDatasourceImpl extends IncapacidadDetalleDatasource
       }
 
       return riesgoTrabajo;
-    }catch (e) {
-      log.logger.warning(e.toString());
-      throw Exception("Hubo algun problema al obtener la informacion");
+    } on DioException catch (e) {
+      log.logger.warning('Error al obtener el tipo de riesgo (${e.response?.statusCode}): ${e.response?.data ?? e.message}');
+      final statusCode = e.response?.statusCode;
+
+      switch (e.type) 
+      {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          throw ConnectionTimeoutException();
+        case DioExceptionType.badResponse:
+          final mensaje = e.response?.data?['message'] ?? 'Hubo algún problema al obtener la información. Contacte con el administrador de sistemas.';
+          log.logger.warning('Error $statusCode: $mensaje');
+        throw SGPMovilException(mensaje);
+        case DioExceptionType.cancel:
+          throw SGPMovilException('La petición fue cancelada');
+        case DioExceptionType.connectionError:
+          throw NetworkException();
+        default:
+          throw ServerException();
+      }
     }
   }
   
@@ -165,7 +221,7 @@ class IncapacidadDetalleDatasourceImpl extends IncapacidadDetalleDatasource
 
     try {
       String contexto = Environment.obtenerUrlPorNombre('Movil'); 
-      String url = '$contexto/incapacidad/tiposRiesgos';
+      String url = '$contexto/incapacidades/tipos-riesgos';
       final List<TipoRiesgo> tipoRiesgo = [];
 
       final response = await httpService.dio.get(url);      
@@ -176,9 +232,27 @@ class IncapacidadDetalleDatasourceImpl extends IncapacidadDetalleDatasource
       }
 
       return tipoRiesgo;
-    }catch (e) {
-      log.logger.warning(e.toString());
-      throw Exception("Hubo algun problema al obtener la informacion");
+    } on DioException catch (e) {
+      log.logger.warning('Error al obtener el tipo de riesgo (${e.response?.statusCode}): ${e.response?.data ?? e.message}');
+      final statusCode = e.response?.statusCode;
+
+      switch (e.type) 
+      {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          throw ConnectionTimeoutException();
+        case DioExceptionType.badResponse:
+          final mensaje = e.response?.data?['message'] ?? 'Hubo algún problema al obtener la información. Contacte con el administrador de sistemas.';
+          log.logger.warning('Error $statusCode: $mensaje');
+        throw SGPMovilException(mensaje);
+        case DioExceptionType.cancel:
+          throw SGPMovilException('La petición fue cancelada');
+        case DioExceptionType.connectionError:
+          throw NetworkException();
+        default:
+          throw ServerException();
+      }
     }
   }
 
@@ -186,10 +260,11 @@ class IncapacidadDetalleDatasourceImpl extends IncapacidadDetalleDatasource
   Future<IncapacidadGuardarDetalle> guardarIncapacidad(Map<String, dynamic> incapacidad) async
   {
     httpService.setAccessToken(accessToken);
+
     try {
-      final String method = 'PATCH';
+      final String method = 'POST';
       String contexto = Environment.obtenerUrlPorNombre('Movil'); 
-      final String url = '$contexto/incapacidad/guardar';
+      final String url = '$contexto/incapacidades';
 
       final response = await httpService.dio.request(url, data: incapacidad, options: Options(method: method));
 
@@ -197,21 +272,76 @@ class IncapacidadDetalleDatasourceImpl extends IncapacidadDetalleDatasource
 
       return inc;
     } on DioException catch (e) {
-      log.logger.warning('Entre a incapacidad detalle datasource impl');
-      
-      if (e.type == DioExceptionType.connectionTimeout || e.type == DioExceptionType.unknown) {
-        throw NoInternetException();
-      } else if(e.type == DioExceptionType.badResponse){
-        throw ServerException(message: e.response?.data);
-      } else if (e.response?.statusCode == 409) {
-        throw ServerException(message: 'Error: el registro de la incapacidad ya existe');
-      } else {
-        throw ServerException(message: 'Error, contacte con el administrador de sistemas');
+      log.logger.warning('Error al guardar incapacidad (${e.response?.statusCode}): ${e.response?.data ?? e.message}');
+      final statusCode = e.response?.statusCode;
+
+      switch (e.type) 
+      {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          throw ConnectionTimeoutException();
+        case DioExceptionType.badResponse:
+          final mensaje = _obtenerMensajeError(e.response?.data);
+          log.logger.warning('Error $statusCode: $mensaje');
+          throw SGPMovilException(mensaje);
+        case DioExceptionType.cancel:
+          throw SGPMovilException('La petición fue cancelada');
+        case DioExceptionType.connectionError:
+          throw NetworkException();
+        default:
+          final mensaje = _obtenerMensajeError(e.response?.data);
+          log.logger.warning('Error $statusCode: $mensaje');
+          throw SGPMovilException(mensaje);
       }
-    } catch (e) {
-      log.logger.warning(e);
-      throw RegistroNotFound("Error: contacte con el administrador de sistemas");
     }
+  }
+
+  String _obtenerMensajeError(dynamic data) 
+  {
+    const String mensajePorDefecto = 'No fue posible guardar la incapacidad. Contacte con el administrador de sistemas.';
+
+    String filtrarMensaje(String texto) {
+      final limpio = texto.trim();
+      if (limpio.toLowerCase().contains('internal server error')) {
+        return mensajePorDefecto;
+      }
+      return limpio;
+    }
+    
+    if (data is String && data.trim().isNotEmpty) {
+      return filtrarMensaje(data);
+    }
+
+    if (data is Map) 
+    {
+      for (final key in ['mensajeError', 'message', 'mensaje', 'error', 'detail', 'title']) 
+      {
+        final value = data[key];
+        if (value is String && value.trim().isNotEmpty) {
+          return filtrarMensaje(value);
+        }
+      }
+
+      final errors = data['errors'];
+      if (errors is Map) {
+        for (final value in errors.values) 
+        {
+          if (value is String && value.trim().isNotEmpty) {
+            return filtrarMensaje(value);
+          }
+          if (value is Iterable) {
+            for (final message in value) {
+              if (message is String && message.trim().isNotEmpty) {
+                return filtrarMensaje(message);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    return mensajePorDefecto;
   }
 
 }

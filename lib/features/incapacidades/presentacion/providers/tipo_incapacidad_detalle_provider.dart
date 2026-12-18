@@ -1,8 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sgp_movil/conf/loggers/logger_singleton.dart';
-import 'package:sgp_movil/features/incapacidades/domain/entities/tipo_incapacidad.dart';
-import 'package:sgp_movil/features/incapacidades/domain/repositories/incapacidad_detalle_repository.dart';
-import 'package:sgp_movil/features/incapacidades/presentacion/providers/incapacidad_repository_provider.dart';
+import 'package:sgp_movil/conf/config.dart';
+import 'package:sgp_movil/features/incapacidades/incapacidades.dart';
 
 final tipoIncapacidadDetalleProvider = StateNotifierProvider<TipoIncapacidadDetalleNotifier, TipoIncapacidadDetalleState> ((ref)
 { 
@@ -20,23 +18,17 @@ class TipoIncapacidadDetalleNotifier extends StateNotifier<TipoIncapacidadDetall
   
   Future<void> obtenerTipoIncapacidades() async
   {
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    state = state.copyWith(isLoading: true, clearError: true);
 
-    try {
-      final tipoIncapacidadDetalle = await incapacidadDetalleRepository.getTipoIncapacidad();
+    final resultados = await incapacidadDetalleRepository.getTipoIncapacidad();
 
-      state = state.copyWith(
-        isLoading: false,
-        tipoIncapacidad: tipoIncapacidadDetalle,
-      );
-
-    }catch (e, stack) {
-      log.logger.severe('Error al cargar el registro', e, stack);
-
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: 'No se pudo cargar el registro',
-      );
+    switch(resultados) 
+    {
+      case Success():
+        state = state.copyWith(isLoading: false, tipoIncapacidad: resultados.data);
+      case Error():
+        log.logger.warning(resultados.customError.message);
+        state = state.copyWith(isLoading: false, errorMessage: resultados.customError.message);
     }
   }
 }
@@ -59,9 +51,10 @@ class TipoIncapacidadDetalleState
     bool? isLoading,
     List<TipoIncapacidad>? tipoIncapacidad,
     String? errorMessage,
+    bool clearError = false,
   }) => TipoIncapacidadDetalleState(
     isLoading: isLoading ?? this.isLoading,
     tipoIncapacidad: tipoIncapacidad ?? this.tipoIncapacidad,
-    errorMessage: errorMessage ?? this.errorMessage,
+    errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
   );
 }
