@@ -5,6 +5,11 @@ Todos los cambios importantes en este proyecto serán documentados en este archi
 Este proyecto sigue versionado semántico (SemVer) y el formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
 ---
+## [1.2.1] - 2026-12-18
+### Changed
+* Se agrega nota para el compilado y ejecucion de la aplicación
+* Se agrega icono de carga al buscar las asistencias del empleado
+
 ## [1.2.0] - 2026-12-16
 ### Changed
 * Se modifican las nomenclaturas de las peticiones que se hacen a sgp-api
