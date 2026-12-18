@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sgp_movil/conf/util/format_util.dart';
+import 'package:sgp_movil/conf/config.dart';
 
 final fechaInicialProvider = StateProvider<DateTime>((ref) {
   DateTime fechaIni;

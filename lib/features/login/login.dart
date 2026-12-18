@@ -1,2 +1,3 @@
-export 'presentation/screens/screens.dart';
-export 'presentation/widgets/widgets.dart';
+export 'contoller/controller.dart';
+export 'domain/domain.dart';
+export 'presentation/presentation.dart';

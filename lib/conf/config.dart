@@ -1,8 +1,15 @@
 export 'constants/environment.dart';
+export 'errors/custom_error.dart';
+export 'errors/custom_exception.dart';
+export 'errors/error_mapper.dart';
+export 'errors/movil_response.dart';
+export 'errors/results.dart';
 export 'loggers/logger_singleton.dart';
 export 'menu/menu_items.dart';
 export 'router/app_router.dart';
+export 'router/app_router_notifier.dart';
 export 'security/dio_client.dart';
+export 'service/sqlite_service.dart';
 export 'theme/app_theme.dart';
 export 'util/date_pikcer_util.dart';
 export 'util/format_util.dart';

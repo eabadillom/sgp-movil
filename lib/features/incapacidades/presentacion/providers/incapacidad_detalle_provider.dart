@@ -1,9 +1,6 @@
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sgp_movil/conf/config.dart';
-import 'package:sgp_movil/features/incapacidades/domain/domain.dart';
-import 'package:sgp_movil/features/incapacidades/presentacion/providers/incapacidad_repository_provider.dart';
-import 'package:sgp_movil/features/incidencias/controller/errors/registro_errors.dart';
+import 'package:sgp_movil/features/incapacidades/incapacidades.dart';
 
 final incapacidadDetalleProvider = StateNotifierProvider<IncapacidadDetalleNotifier, IncapacidadDetalleState> ((ref)
 { 
@@ -20,49 +17,33 @@ class IncapacidadDetalleNotifier extends StateNotifier<IncapacidadDetalleState>
   
   Future<void> obtenerIncapacidad(int idIncapacidad) async
   {
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    state = state.copyWith(isLoading: true, clearError: true);
 
-    try {
-      final incapacidadDetalle = await incapacidadDetalleRepository.getIncapacidad(idIncapacidad);
+    final resultados = await incapacidadDetalleRepository.getIncapacidad(idIncapacidad);
 
-      state = state.copyWith(
-        isLoading: false,
-        incapacidadDetalle: incapacidadDetalle,
-      );
-
-    }catch (e, stack) {
-      log.logger.severe('Error al cargar el registro', e, stack);
-
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: 'No se pudo cargar el registro',
-      );
+    switch(resultados) 
+    {
+      case Success():
+        state = state.copyWith(isLoading: false, incapacidadDetalle: resultados.data);
+      case Error():
+        log.logger.warning(resultados.customError.message);
+        state = state.copyWith(isLoading: false, errorMessage: resultados.customError.message);
     }
   }
 
   Future<void> cancelarIncapacidad(String numeroUsuario, Map<String, dynamic> incapacidad) async
   {
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    state = state.copyWith(isLoading: true, clearError: true);
 
-    try {
-      final incapacidadDetalle = await incapacidadDetalleRepository.cancelarIncapacidad(numeroUsuario, incapacidad);
+    final resultados = await incapacidadDetalleRepository.cancelarIncapacidad(numeroUsuario, incapacidad);
 
-      state = state.copyWith(
-        isLoading: false,
-        incapacidadDetalle: incapacidadDetalle,
-      );
-
-    }on DioException catch (e) 
+    switch(resultados) 
     {
-      final errorMsg = e.toString();
-
-      log.logger.severe('Error al guardar: $errorMsg');
-      
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: errorMsg,
-      );
-      throw RegistroNotFound(errorMsg);
+      case Success():
+        state = state.copyWith(isLoading: false, incapacidadDetalle: resultados.data);
+      case Error():
+        log.logger.warning(resultados.customError.message);
+        state = state.copyWith(isLoading: false, errorMessage: resultados.customError.message);
     }
   }
 
@@ -86,10 +67,11 @@ class IncapacidadDetalleState
     bool? isLoading,
     IncapacidadDetalle? incapacidadDetalle,
     String? errorMessage,
+    bool clearError = false,
   }) => IncapacidadDetalleState(
     isLoading: isLoading ?? this.isLoading,
     incapacidadDetalle: incapacidadDetalle ?? this.incapacidadDetalle,
-    errorMessage: errorMessage ?? this.errorMessage,
+    errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
   );
 
 }

@@ -1,26 +1,23 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:sgp_movil/conf/config.dart';
 import 'package:sgp_movil/features/login/contoller/controller.dart';
-import 'package:sgp_movil/features/login/contoller/mappers/login_usuario_mapper.dart';
 import 'package:sgp_movil/features/login/domain/domain.dart';
 
-class LoginDatasourceImpl extends LoginDatasource {
+class LoginDatasourceImpl 
+{
+  final LoggerSingleton log = LoggerSingleton.getInstance('LoginDatasourceImpl');
   final DioClient httpService = DioClient();
-  final LoggerSingleton log = LoggerSingleton.getInstance(
-    'LoginDatasourceImpl',
-  );
 
-  @override
-  Future<int> checkTokenStatus(String token) async {
+  Future<int> checkTokenStatus(String token) async 
+  {
     log.setupLoggin();
     final int status;
     try {
       httpService.setAccessToken(token);
       String contexto = Environment.obtenerUrlPorNombre('Movil');
-      String url = '$contexto/verificar';
+      String url = '$contexto/sesiones/verificar';
       final response = await httpService.dio.get(url);
 
       if (response.statusCode == 200) {
@@ -35,90 +32,75 @@ class LoginDatasourceImpl extends LoginDatasource {
       //log.logger.info('Token: $tokenOb');
       return status;
     } on DioException catch (e) {
-      if (e.response?.statusCode == 400) {
-        log.logger.warning('Error 400: $e');
-        throw CustomError(
-          e.response?.data['message'] ?? 'Solicitud malformada',
-        );
-      }
+      log.logger.warning('Error al validar el token (${e.response?.statusCode}): ${e.response?.data ?? e.message}');
+      final statusCode = e.response?.statusCode;
 
-      if (e.response?.statusCode == 401) {
-        log.logger.warning('Error 401: $e');
-        throw CustomError('Token incorrecto, ingrese usuario/contraseña');
+      switch (e.type) 
+      {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          throw ConnectionTimeoutException();
+        case DioExceptionType.badResponse:
+          final mensaje = e.response?.data?['message'] ?? 'Hubo algún problema al validar la sesión. Contacte con el administrador de sistemas.';
+          log.logger.warning('Error $statusCode: $mensaje');
+        throw SGPMovilException(mensaje);
+        case DioExceptionType.cancel:
+          throw SGPMovilException('La petición fue cancelada');
+        case DioExceptionType.connectionError:
+          throw NetworkException();
+        default:
+          throw ServerException();
       }
-      throw Exception();
-    } catch (e) {
-      if (e is SocketException) {
-        log.logger.warning('Socket exception: ${e.toString()}');
-        throw CustomError('No hay conexión a internet');
-      } else if (e is TimeoutException) {
-        log.logger.warning('Timeout exception: ${e.toString()}');
-      }
-      log.logger.warning('Error no controlado: ${e.toString()}');
-      throw CustomError('Contacte a su administrador de sistemas');
-      //throw Exception();
     }
   }
 
-  @override
-  Future<LoginUsuario> login(
-    String numeroEmpleado,
-    String nombre,
-    String contrasenia,
-  ) async {
+  Future<LoginUsuario> login(String numeroEmpleado, String nombre, String contrasenia) async 
+  {
     log.setupLoggin();
     try {
       httpService.setBasicAuth(nombre, contrasenia);
       //final response = await httpService.dio.get('/generar', data: {'numeroUsuario': numeroEmpleado});
       //final response = await httpService.dio.get('/generar', queryParameters: {'numeroEmpleado': numeroEmpleado});
       String contexto = Environment.obtenerUrlPorNombre('Movil');
-      String url = '$contexto/generar';
-      final response = await httpService.dio.request(
-        url,
-        data: {'numeroUsuario': numeroEmpleado},
-        options: Options(method: 'GET'),
-      );
+      String url = '$contexto/sesiones';
+      final response = await httpService.dio.request(url, data: {'numeroUsuario': numeroEmpleado}, options: Options(method: 'POST'));
 
-      LoginUsuario loginUsuario = LoginUsuarioMapper.tokenJsonToEntity(
-        response.data,
-      );
+      LoginUsuario loginUsuario = LoginUsuarioMapper.tokenJsonToEntity(response.data);
 
       return loginUsuario;
     } on DioException catch (e) {
-      if (e.response?.statusCode == 401) {
-        log.logger.warning('Error 401: $e');
-        throw CustomError(
-          e.response?.data['message'] ?? 'Credenciales incorrectas',
-        );
-      }
+      log.logger.warning('Error al iniciar sesión (${e.response?.statusCode}): ${e.response?.data ?? e.message}');
+      final statusCode = e.response?.statusCode;
 
-      if (e.response?.statusCode == 400) {
-        log.logger.warning('Error 400: $e');
-        throw CustomError(
-          e.response?.data['message'] ?? 'Solicitud malformada',
-        );
+      switch (e.type) 
+      {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          throw ConnectionTimeoutException();
+        case DioExceptionType.badResponse:
+          final mensaje = e.response?.data?['message'] ?? 'Hubo algún problema al iniciar sesión. Contacte con el administrador de sistemas.';
+          log.logger.warning('Error $statusCode: $mensaje');
+        throw SGPMovilException(mensaje);
+        case DioExceptionType.cancel:
+          throw SGPMovilException('La petición fue cancelada');
+        case DioExceptionType.connectionError:
+          throw NetworkException();
+        default:
+          throw ServerException();
       }
-
-      if (e.type == DioExceptionType.connectionTimeout) {
-        log.logger.warning('Error de conexcion de interner: $e');
-        throw CustomError('Revisar conexión a internet');
-      }
-      throw Exception();
-    } catch (e) {
-      log.logger.warning('Error de conexión de internet: $e');
-      throw CustomError('Contacte a su administrador de sistemas');
-      //throw Exception();
     }
   }
 
-  @override
-  Future<String> deshabilitar(String token) async
+  Future<String> deshabilitar(String token) async 
   {
     log.setupLoggin();
-    try{
+    try 
+    {
       httpService.setAccessToken(token);
       String contexto = Environment.obtenerUrlPorNombre('Movil');
-      String url = '$contexto/deshabilitar';
+      String url = '$contexto/sesiones/logout';
       String method = 'GET';
 
       final response = await httpService.dio.request(url, options: Options(method: method));
@@ -131,16 +113,26 @@ class LoginDatasourceImpl extends LoginDatasource {
         return 'Fallo al cerrar sesión';
       }
     } on DioException catch (e) {
-      if (e.type == DioExceptionType.connectionTimeout || e.type == DioExceptionType.receiveTimeout || e.type == DioExceptionType.sendTimeout) 
+      log.logger.warning('Error al salir de sesión (${e.response?.statusCode}): ${e.response?.data ?? e.message}');
+      final statusCode = e.response?.statusCode;
+
+      switch (e.type) 
       {
-        log.logger.warning('Problema de red detectado: ${e.message}');
-        return 'Problema de red. Intenta cerrar sesión más tarde.';
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          throw ConnectionTimeoutException();
+        case DioExceptionType.badResponse:
+          final mensaje = e.response?.data?['message'] ?? 'Hubo algún problema al salir de sesión. Contacte con el administrador de sistemas.';
+          log.logger.warning('Error $statusCode: $mensaje');
+        throw SGPMovilException(mensaje);
+        case DioExceptionType.cancel:
+          throw SGPMovilException('La petición fue cancelada');
+        case DioExceptionType.connectionError:
+          throw NetworkException();
+        default:
+          throw ServerException();
       }
-      log.logger.warning('Error Dio: ${e.response?.data ?? e.message}');
-      return 'Fallo al cerrar sesión, contacte al administrador de sistemas';
-    } catch (e) {
-      log.logger.warning('Error general: $e');
-      return 'Error desconocido al cerrar sesión, contacte al administrador de sistemas';
     }
   }
 
