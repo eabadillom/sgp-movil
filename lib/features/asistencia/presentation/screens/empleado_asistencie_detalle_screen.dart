@@ -90,14 +90,13 @@ class _EmpleadoAsistencieDetalleState extends ConsumerState<EmpleadoAsistencieDe
     }
 
     final colorScheme = Theme.of(context).colorScheme;
-    final formatoFecha = DateFormat('dd/MM/yyyy', 'es');
     final estatusPorCodigo = {
       for (final estatus in estatusState.estatusRegistro)
         estatus.codigo: estatus,
     };
     final registrosPorFecha = {
       for (final registro in empleado.registroAsistencia)
-        _claveFecha(registro.fechaEntrada): registro,
+        _claveFecha(registro.fecha): registro,
     };
     final dias = _diasDelPeriodo();
 
@@ -122,7 +121,7 @@ class _EmpleadoAsistencieDetalleState extends ConsumerState<EmpleadoAsistencieDe
         const SizedBox(height: 4),
         Center(
           child: Text(
-            '${_formatearFechaPeriodo(fechaInicio)} al ${_formatearFechaPeriodo(fechaFin)}',
+            _formatearPeriodo(fechaInicio, fechaFin),
             textAlign: TextAlign.center, 
             style: TextStyle(color: colorScheme.onSurfaceVariant),
           ),
@@ -151,17 +150,21 @@ class _EmpleadoAsistencieDetalleState extends ConsumerState<EmpleadoAsistencieDe
           const Text('El periodo seleccionado no contiene fechas.')
         else
           for (final dia in dias)
-            _buildRegistroDia(dia, registrosPorFecha[_claveFecha(dia)], estatusPorCodigo, formatoFecha, colorScheme),
+            _buildRegistroDia(dia, registrosPorFecha[_claveFecha(dia)], estatusPorCodigo, colorScheme),
       ],
     );
   }
 
-  Widget _buildRegistroDia(DateTime dia, RegistroAsistencia? registro, Map<String, EstatusRegistro> estatusPorCodigo, DateFormat formatoFecha, ColorScheme colorScheme) 
+  Widget _buildRegistroDia(DateTime dia, RegistroAsistencia? registro, Map<String, EstatusRegistro> estatusPorCodigo, ColorScheme colorScheme) 
   {
     final estatus = registro == null ? null : estatusPorCodigo[registro.codigoRegistro];
     final color = registro == null ? colorScheme.outline : _colorPorCodigo(registro.codigoRegistro, colorScheme);
     final etiqueta = registro == null ? 'Sin registro' : estatus?.descripcion ?? 'Código ${registro.codigoRegistro}';
     final nombreDia = DateFormat('EEEE', 'es').format(dia);
+    final horaEntrada = registro?.horaEntrada;
+    final horaSalida = registro?.horaSalida;
+    final textoHoraEntrada = horaEntrada == null ? '--:--' : DateFormat('HH:mm').format(horaEntrada);
+    final textoHoraSalida = horaSalida == null ? '--:--' : DateFormat('HH:mm').format(horaSalida);
 
     return Card(
       child: ListTile(
@@ -170,10 +173,18 @@ class _EmpleadoAsistencieDetalleState extends ConsumerState<EmpleadoAsistencieDe
           foregroundColor: colorScheme.onPrimaryContainer,
           child: Text('${dia.day}'),
         ),
-        title: Text('${nombreDia[0].toUpperCase()}${nombreDia.substring(1)}'),
-        subtitle: Text(formatoFecha.format(dia)),
+        title: Text(
+          '${nombreDia[0].toUpperCase()}${nombreDia.substring(1)}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        subtitle: Text(
+          'Ent. $textoHoraEntrada / Sal. $textoHoraSalida',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         trailing: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 150),
+          constraints: const BoxConstraints(maxWidth: 100),
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.14),
@@ -218,11 +229,19 @@ class _EmpleadoAsistencieDetalleState extends ConsumerState<EmpleadoAsistencieDe
 
   String _claveFecha(DateTime fecha) => '${fecha.year}-${fecha.month}-${fecha.day}';
 
-  String _formatearFechaPeriodo(DateTime fecha) 
+  String _formatearPeriodo(DateTime inicio, DateTime fin) 
   {
-    final nombreDia = DateFormat('EEE', 'es').format(fecha).toLowerCase();
-    final fechaFormateada = DateFormat('dd/MM/yyyy', 'es').format(fecha);
-    return '$nombreDia-$fechaFormateada';
+    String f(String patron, DateTime fecha) => DateFormat(patron, 'es').format(fecha).replaceAll('.', '');
+
+    final mismoAnio = inicio.year == fin.year;
+    final mismoMes = mismoAnio && inicio.month == fin.month;
+
+    final patronInicio = mismoMes ? 'EEE d' : mismoAnio ? 'EEE d MMM' : 'EEE d MMM yyyy';
+
+    final textoInicio = f(patronInicio, inicio);
+    final textoFin = f("EEE d 'de' MMM yyyy", fin);
+
+    return '${textoInicio[0].toUpperCase()}${textoInicio.substring(1)} al ${textoFin[0].toUpperCase()}${textoFin.substring(1)}';
   }
 
   Color _colorPorCodigo(String codigo, ColorScheme colorScheme) 
