@@ -5,6 +5,10 @@ Todos los cambios importantes en este proyecto serán documentados en este archi
 Este proyecto sigue versionado semántico (SemVer) y el formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
 ---
+## [1.3.0] - 2026-12-24
+### Changed
+* Se actualiza el DTO y Mapper para incorporar la información adicional del endpoint de asistencia del empleado recibida desde el API. Ademas se ajustan las pantallas para mostrar los nuevos datos.
+
 ## [1.2.0] - 2026-12-18
 ### Changed
 * Se modifican las nomenclaturas de las peticiones que se hacen a sgp-api

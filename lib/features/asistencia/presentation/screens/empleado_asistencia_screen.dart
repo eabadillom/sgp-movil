@@ -355,7 +355,6 @@ class _EmpleadoAsistenciaState extends ConsumerState<EmpleadoAsistenciaScreen>
 
   Widget _buildSelectorSemana() 
   {
-    final f = DateFormat('EEE-dd/MM/yyyy', 'es');
     final esActual = !SemanaCorte.actual().inicio.isAfter(_semana.inicio);
 
     return Row(
@@ -367,7 +366,7 @@ class _EmpleadoAsistenciaState extends ConsumerState<EmpleadoAsistenciaScreen>
           onPressed: () => _cambiarSemana(_semana.anterior()),
         ),
         Text(
-          '${f.format(_semana.inicio)} al ${f.format(_semana.fin)}',
+          _formatearPeriodo(_semana.inicio, _semana.fin),
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         IconButton(
@@ -400,4 +399,20 @@ class _EmpleadoAsistenciaState extends ConsumerState<EmpleadoAsistenciaScreen>
       panelController.animateTo(0.12, duration: const Duration(milliseconds: 400), curve: Curves.ease);
     }
   }
+
+  String _formatearPeriodo(DateTime inicio, DateTime fin) 
+  {
+    String f(String patron, DateTime fecha) => DateFormat(patron, 'es').format(fecha).replaceAll('.', '');
+
+    final mismoAnio = inicio.year == fin.year;
+    final mismoMes = mismoAnio && inicio.month == fin.month;
+
+    final patronInicio = mismoMes ? 'EEE d' : mismoAnio ? 'EEE d MMM' : 'EEE d MMM yyyy';
+
+    final textoInicio = f(patronInicio, inicio);
+    final textoFin = f("EEE d 'de' MMM yyyy", fin);
+
+    return '${textoInicio[0].toUpperCase()}${textoInicio.substring(1)} al ${textoFin[0].toUpperCase()}${textoFin.substring(1)}';
+  }
+
 }
